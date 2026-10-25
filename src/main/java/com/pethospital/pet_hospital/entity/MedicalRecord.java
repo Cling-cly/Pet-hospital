@@ -3,6 +3,7 @@ package com.pethospital.pet_hospital.entity;
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
+import com.fasterxml.jackson.annotation.JsonFormat; // 新增
 import lombok.Data;
 import java.time.LocalDateTime;
 
@@ -20,11 +21,21 @@ public class MedicalRecord {
     private String treatment;
     private String prescription;
     private String remark;
+    
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss", timezone = "GMT+8") // 新增
     private LocalDateTime visitTime;
+    
     private Integer archiveStatus;
+    
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss", timezone = "GMT+8") // 新增
     private LocalDateTime archiveTime;
+    
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss", timezone = "GMT+8") // 新增
     private LocalDateTime createTime;
+    
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss", timezone = "GMT+8") // 新增
     private LocalDateTime updateTime;
+    
     private Integer deleted;
 
     public Long getId() {
