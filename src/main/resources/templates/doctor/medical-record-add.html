@@ -1,0 +1,73 @@
+<!doctype html>
+<html xmlns:th="http://www.thymeleaf.org">
+  <head>
+    <meta charset="UTF-8" />
+    <title>医生录入病历</title>
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/element-plus/dist/index.css"
+    />
+    <style>
+      .form-container {
+        width: 500px;
+        margin: 50px auto;
+        padding: 20px;
+        border: 1px solid #ccc;
+        border-radius: 8px;
+      }
+      .form-group {
+        margin-bottom: 15px;
+      }
+      .form-group label {
+        display: block;
+        margin-bottom: 5px;
+      }
+      .form-group input,
+      .form-group textarea {
+        width: 100%;
+        padding: 8px;
+        box-sizing: border-box;
+      }
+      .btn {
+        padding: 10px 20px;
+        background: #409eff;
+        color: white;
+        border: none;
+        border-radius: 4px;
+        cursor: pointer;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="form-container">
+      <h2>录入新病历</h2>
+      <form th:action="@{/api/medicalRecord/add}" method="post">
+        <div class="form-group">
+          <label>预约ID (必填):</label>
+          <input type="number" name="appointmentId" required />
+        </div>
+        <div class="form-group">
+          <label>宠物ID (必填):</label>
+          <input type="number" name="petId" required />
+        </div>
+        <div class="form-group">
+          <label>主人ID (必填):</label>
+          <input type="number" name="ownerId" required />
+        </div>
+        <div class="form-group">
+          <label>症状:</label>
+          <textarea name="symptoms" rows="3"></textarea>
+        </div>
+        <div class="form-group">
+          <label>诊断 (必填):</label>
+          <input type="text" name="diagnosis" required />
+        </div>
+        <div class="form-group">
+          <label>处方:</label>
+          <textarea name="prescription" rows="3"></textarea>
+        </div>
+        <button type="submit" class="btn">保存病历</button>
+      </form>
+    </div>
+  </body>
+</html>

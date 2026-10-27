@@ -4,7 +4,6 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.pethospital.pet_hospital.entity.MedicalRecord;
 import com.pethospital.pet_hospital.mapper.MedicalRecordMapper;
-import com.pethospital.pet_hospital.service.MedicalRecordService;
 import org.springframework.stereotype.Service;
 import java.time.LocalDateTime;
 import java.util.List;
