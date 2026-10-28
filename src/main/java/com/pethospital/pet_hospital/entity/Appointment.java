@@ -1,9 +1,14 @@
 package com.pethospital.pet_hospital.entity;
 
+import com.baomidou.mybatisplus.annotation.IdType;
+import com.baomidou.mybatisplus.annotation.TableId;
+import com.baomidou.mybatisplus.annotation.TableName;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
+@TableName("appointment")
 public class Appointment {
+    @TableId(type = IdType.AUTO)
     private Long id;
     private Long petId;
     private Long doctorId;
@@ -11,7 +16,7 @@ public class Appointment {
     private Long scheduleId;
     private LocalDate appointmentDate;
     private String timeSlot;
-    private Integer status; 
+    private Integer status;
     private String remark;
     private LocalDateTime createTime;
     private LocalDateTime updateTime;

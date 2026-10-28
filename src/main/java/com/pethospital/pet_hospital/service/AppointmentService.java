@@ -9,6 +9,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Service
 public class AppointmentService {
@@ -64,6 +65,41 @@ public class AppointmentService {
             schedule.setBookedNum(schedule.getBookedNum() - 1);
             scheduleMapper.updateById(schedule);
         }
+        return "success";
+    }
+
+    // 按宠物主人查询他名下的所有预约（给页面列表用）
+    public List<Appointment> getByOwnerId(Long ownerId) {
+        QueryWrapper<Appointment> query = new QueryWrapper<>();
+        query.eq("owner_id", ownerId).orderByDesc("id");
+        return appointmentMapper.selectList(query);
+    }
+
+    // 按医生查询他的预约列表（医生端用）
+    public List<Appointment> getByDoctorId(Long doctorId) {
+        QueryWrapper<Appointment> query = new QueryWrapper<>();
+        query.eq("doctor_id", doctorId).orderByDesc("id");
+        return appointmentMapper.selectList(query);
+    }
+
+    // 查询全部预约（管理员端用）
+    public List<Appointment> getAll() {
+        QueryWrapper<Appointment> query = new QueryWrapper<>();
+        query.orderByDesc("id");
+        return appointmentMapper.selectList(query);
+    }
+
+    // 标记已就诊：status 0(待就诊) -> 1(已就诊)
+    public String markVisited(Long id) {
+        Appointment app = appointmentMapper.selectById(id);
+        if (app == null) {
+            return "预约记录不存在";
+        }
+        if (app.getStatus() != 0) {
+            return "只有「待就诊」的预约才能标记为已就诊";
+        }
+        app.setStatus(1);
+        appointmentMapper.updateById(app);
         return "success";
     }
 }
