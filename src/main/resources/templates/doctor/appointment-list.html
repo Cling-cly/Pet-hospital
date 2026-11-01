@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>医生端 - 我的预约</title>
+    <style>
+        body { font-family: "Microsoft YaHei", Arial, sans-serif; margin: 30px; color: #2c3e50; }
+        h1 { color: #2c3e50; }
+        .nav { font-size: 14px; margin-bottom: 16px; }
+        .nav a { color: #3498db; text-decoration: none; margin-right: 12px; }
+        .nav a:hover { text-decoration: underline; }
+        .stats { margin-bottom: 12px; }
+        .badge { display:inline-block; padding:4px 12px; border-radius:12px; color:#fff; font-size:13px; margin-right:8px; }
+        .blue { background:#3498db; } .orange { background:#e67e22; } .green { background:#27ae60; } .gray { background:#95a5a6; }
+        table { border-collapse: collapse; width: 100%; margin-top: 10px; }
+        th, td { border: 1px solid #ddd; padding: 8px; text-align: center; }
+        th { background: #3498db; color: #fff; }
+        tr:nth-child(even) { background: #f2f2f2; }
+        button { background:#27ae60; color:#fff; border:none; padding:5px 12px; border-radius:4px; cursor:pointer; }
+        button:hover { background:#219150; }
+        .tip { color:#666; padding:8px 0; }
+        .tip.err { color:#c0392b; }
+    </style>
+</head>
+<body>
+    <h1>医生端 - 我的预约</h1>
+    <p class="nav">
+        <a href="/api/appointment/page">宠物主人预约页</a>
+        <a href="/api/doctor/schedule/page">排班设置</a>
+        <a href="/api/admin/appointment/page">管理员预约管理</a>
+    </p>
+
+    <div class="stats" id="stats"></div>
+    <div id="tip" class="tip">加载中...</div>
+    <table id="tbl"></table>
+
+    <script>
+        function statusText(s) {
+            if (s === 0) return '待就诊';
+            if (s === 1) return '已就诊';
+            return '已取消';
+        }
+
+        function load() {
+            fetch('/api/appointment/doctor/list')
+                .then(function(r){ return r.json(); })
+                .then(function(res){
+                    var tbl = document.getElementById('tbl');
+                    var tip = document.getElementById('tip');
+                    var stats = document.getElementById('stats');
+                    if (res.code !== 200) {
+                        tbl.innerHTML = '';
+                        stats.innerHTML = '';
+                        tip.className = 'tip err';
+                        tip.innerText = '读取失败：' + res.msg;
+                        return;
+                    }
+                    var list = res.data || [];
+                    var wait = 0, done = 0, cancel = 0;
+                    list.forEach(function(a){
+                        if (a.status === 0) wait++;
+                        else if (a.status === 1) done++;
+                        else cancel++;
+                    });
+                    stats.innerHTML = '<span class="badge blue">全部 ' + list.length + '</span>'
+                        + '<span class="badge orange">待就诊 ' + wait + '</span>'
+                        + '<span class="badge green">已就诊 ' + done + '</span>'
+                        + '<span class="badge gray">已取消 ' + cancel + '</span>';
+
+                    if (list.length === 0) {
+                        tbl.innerHTML = '';
+                        tip.className = 'tip';
+                        tip.innerText = '还没有预约记录。';
+                        return;
+                    }
+                    tip.className = 'tip';
+                    tip.innerText = '共 ' + list.length + ' 条预约记录：';
+                    var html = '<tr><th>预约ID</th><th>宠物</th><th>主人</th><th>日期</th><th>时间段</th><th>状态</th><th>操作</th></tr>';
+                    list.forEach(function(a){
+                        var op = '-';
+                        if (a.status === 0) {
+                            op = '<button onclick="markVisited(' + a.id + ')">标记已就诊</button>';
+                        }
+                        html += '<tr><td>' + a.id + '</td><td>' + a.petName + '</td><td>' + a.ownerName
+                             + '</td><td>' + a.appointmentDate + '</td><td>' + a.timeSlot
+                             + '</td><td>' + statusText(a.status) + '</td><td>' + op + '</td></tr>';
+                    });
+                    tbl.innerHTML = html;
+                })
+                .catch(function(e){
+                    document.getElementById('tip').className = 'tip err';
+                    document.getElementById('tip').innerText = '请求异常：' + e;
+                });
+        }
+
+        function markVisited(id) {
+            if (!confirm('确认把这条预约标记为「已就诊」吗？')) return;
+            fetch('/api/appointment/complete/' + id)
+                .then(function(r){ return r.json(); })
+                .then(function(d){
+                    alert(d.msg);
+                    load();
+                })
+                .catch(function(e){ alert('请求异常：' + e); });
+        }
+
+        load();
+    </script>
+</body>
+</html>

@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>宠物预约挂号</title>
+    <style>
+        body { font-family: "Microsoft YaHei", Arial, sans-serif; margin: 30px; color: #2c3e50; }
+        h1 { color: #2c3e50; }
+        .form-box { background:#f8f9fa; padding:18px; border-radius:6px; margin-bottom:22px; }
+        .form-box label { margin-right: 6px; font-weight: bold; }
+        select { padding: 6px 10px; margin-right: 18px; min-width: 220px; border:1px solid #ccc; border-radius:4px; }
+        button { background:#3498db; color:#fff; border:none; padding:7px 18px; border-radius:4px; cursor:pointer; }
+        button:hover { background:#2980b9; }
+        button.cancel { background:#e74c3c; padding:4px 10px; font-size:13px; }
+        button.cancel:hover { background:#c0392b; }
+        table { border-collapse: collapse; width: 100%; margin-top: 10px; }
+        th, td { border: 1px solid #ddd; padding: 8px; text-align: center; }
+        th { background: #3498db; color: #fff; }
+        tr:nth-child(even) { background: #f2f2f2; }
+        .tip { color:#666; padding:8px 0; }
+        .tip.err { color:#c0392b; }
+    </style>
+</head>
+<body>
+    <h1>宠物主人预约挂号</h1>
+
+    <div class="form-box">
+        <label>选择宠物：</label>
+        <select id="petSelect"><option value="">加载中...</option></select>
+
+        <label>选择排班：</label>
+        <select id="scheduleSelect"><option value="">加载中...</option></select>
+
+        <button onclick="submitAppointment()">提交预约</button>
+    </div>
+
+    <h2>我的预约</h2>
+    <div id="tip" class="tip">正在加载...</div>
+    <table id="tbl"></table>
+
+    <script>
+        var petMap = {};      // 宠物 id -> 宠物对象
+        var doctorMap = {};   // 医生 id -> 医生姓名
+        var scheduleMap = {}; // 排班 id -> 排班对象
+
+        // 1. 加载宠物
+        function loadPets() {
+            return fetch('/api/appointment/pets')
+                .then(function(r){ return r.json(); })
+                .then(function(res){
+                    var sel = document.getElementById('petSelect');
+                    if (res.code !== 200) {
+                        sel.innerHTML = '<option value="">加载失败：' + res.msg + '</option>';
+                        return;
+                    }
+                    var list = res.data || [];
+                    if (list.length === 0) {
+                        sel.innerHTML = '<option value="">（该主人名下没有宠物，请先在数据库 pet 表添加）</option>';
+                        return;
+                    }
+                    var html = '';
+                    list.forEach(function(p){
+                        petMap[p.id] = p;
+                        html += '<option value="' + p.id + '">' + p.name + '（' + p.species + '）</option>';
+                    });
+                    sel.innerHTML = html;
+                });
+        }
+
+        // 2. 加载医生（只要 id 和姓名）
+        function loadDoctors() {
+            return fetch('/api/appointment/doctors')
+                .then(function(r){ return r.json(); })
+                .then(function(res){
+                    if (res.code !== 200) return;
+                    (res.data || []).forEach(function(d){
+                        doctorMap[d.id] = d.realName ? d.realName : ('医生' + d.id);
+                    });
+                });
+        }
+
+        // 3. 加载可预约排班（医生 + 日期 + 时间段 + 剩余名额）
+        function loadSchedules() {
+            return fetch('/api/doctor/schedule/list')
+                .then(function(r){ return r.json(); })
+                .then(function(res){
+                    var sel = document.getElementById('scheduleSelect');
+                    if (res.code !== 200) {
+                        sel.innerHTML = '<option value="">加载失败：' + res.msg + '</option>';
+                        return;
+                    }
+                    var list = res.data || [];
+                    var html = '';
+                    var count = 0;
+                    list.forEach(function(s){
+                        scheduleMap[s.id] = s;
+                        var left = s.totalNum - s.bookedNum;
+                        if (s.status !== 1 || left <= 0) return; // 停诊或满号不显示
+                        count++;
+                        var docName = doctorMap[s.doctorId] ? doctorMap[s.doctorId] : ('医生' + s.doctorId);
+                        html += '<option value="' + s.id + '">'
+                             + docName + ' | ' + s.scheduleDate + ' ' + s.timeSlot
+                             + ' | 剩余 ' + left + '/' + s.totalNum + '</option>';
+                    });
+                    if (count === 0) {
+                        sel.innerHTML = '<option value="">（暂无可预约排班，请先添加排班）</option>';
+                    } else {
+                        sel.innerHTML = html;
+                    }
+                });
+        }
+
+        // 4. 加载我的预约
+        function loadAppointments() {
+            return fetch('/api/appointment/my')
+                .then(function(r){ return r.json(); })
+                .then(function(res){
+                    var tbl = document.getElementById('tbl');
+                    var tip = document.getElementById('tip');
+                    if (res.code !== 200) {
+                        tbl.innerHTML = '';
+                        tip.className = 'tip err';
+                        tip.innerText = '读取失败：' + res.msg;
+                        return;
+                    }
+                    var list = res.data || [];
+                    if (list.length === 0) {
+                        tbl.innerHTML = '';
+                        tip.className = 'tip';
+                        tip.innerText = '还没有预约记录，先在上方提交一条试试。';
+                        return;
+                    }
+                    tip.className = 'tip';
+                    tip.innerText = '共 ' + list.length + ' 条预约记录：';
+                    var html = '<tr><th>预约ID</th><th>宠物</th><th>医生</th><th>日期</th><th>时间段</th><th>状态</th><th>操作</th></tr>';
+                    list.forEach(function(a){
+                        var petName = petMap[a.petId] ? petMap[a.petId].name : a.petId;
+                        var docName = doctorMap[a.doctorId] ? doctorMap[a.doctorId] : a.doctorId;
+                        var st = '待就诊';
+                        if (a.status === 1) st = '已就诊';
+                        if (a.status === 2) st = '已取消';
+                        var op = '-';
+                        if (a.status === 0) {
+                            op = '<button class="cancel" onclick="cancelAppointment(' + a.id + ')">取消预约</button>';
+                        }
+                        html += '<tr><td>' + a.id + '</td><td>' + petName + '</td><td>' + docName
+                             + '</td><td>' + a.appointmentDate + '</td><td>' + a.timeSlot
+                             + '</td><td>' + st + '</td><td>' + op + '</td></tr>';
+                    });
+                    tbl.innerHTML = html;
+                });
+        }
+
+        // 5. 提交预约：选中的排班自动带出医生、日期、时间段
+        function submitAppointment() {
+            var petId = document.getElementById('petSelect').value;
+            var schId = document.getElementById('scheduleSelect').value;
+
+            if (!petId) { alert('请先选择宠物（如果下拉框是空的，说明 pet 表里没有这个主人的宠物）'); return; }
+            if (!schId) { alert('请先选择排班（如果下拉框是空的，说明没有可预约的排班）'); return; }
+
+            var sch = scheduleMap[schId];
+
+            fetch('/api/appointment/add', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    petId: parseInt(petId),
+                    doctorId: sch.doctorId,
+                    scheduleId: sch.id,
+                    appointmentDate: sch.scheduleDate,
+                    timeSlot: sch.timeSlot
+                })
+            })
+            .then(function(r){ return r.json(); })
+            .then(function(data){
+                alert(data.msg);
+                loadSchedules();      // 剩余名额会变化，刷新
+                loadAppointments();   // 预约列表刷新
+            })
+            .catch(function(e){
+                alert('请求异常：' + e);
+            });
+        }
+
+        // 6. 取消预约
+        function cancelAppointment(id) {
+            if (!confirm('确定要取消这条预约吗？')) return;
+            fetch('/api/appointment/cancel/' + id)
+                .then(function(r){ return r.json(); })
+                .then(function(data){
+                    alert(data.msg);
+                    loadSchedules();
+                    loadAppointments();
+                })
+                .catch(function(e){
+                    alert('请求异常：' + e);
+                });
+        }
+
+        // 页面加载顺序：先宠物，再医生，再排班（排班要显示医生名），最后我的预约
+        loadPets()
+            .then(loadDoctors)
+            .then(loadSchedules)
+            .then(loadAppointments);
+    </script>
+</body>
+</html>

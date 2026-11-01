@@ -1,0 +1,72 @@
+# ============================================================
+# 宠物医院 接口测试文件（成员 B 专用，小白也能用）
+# 使用方法：看 VS Code 里我给你的"操作说明书"，这里基本不用改
+# 前提：项目已 F5 启动，浏览器开 http://localhost:8081/test 显示 ok
+# ============================================================
+
+# ===== 先改这 4 个数字（改成你 SSMS 里查到的真实 id）=====
+# 怎么查：在 SSMS 新建查询执行下面两句，看结果里的 id 数字：
+#   SELECT * FROM [user];     --> 找 doc1 那行的 id，填到下面 doctorId
+#   SELECT * FROM [pet];      --> 找 小白 那行的 id，填到下面 petId
+# scheduleId 先别急：先跑下面的"2.加排班"，再去 SSMS 执行
+#   SELECT * FROM [doctor_schedule];
+#   看到刚加那条的 id，回来把下面 scheduleId 的 1 改成它
+# appointmentId 也别急：跑完下面的"5.预约"后，去 SSMS 执行
+#   SELECT * FROM [appointment];
+#   看到刚加那条的 id，回来把下面 appointmentId 的 1 改成它
+@doctorId = 1
+@petId = 1
+@scheduleId = 1
+@appointmentId = 1
+
+
+### 1. 登录医生（doc1）
+POST http://localhost:8081/api/login
+Content-Type: application/json
+
+{
+  "username": "doc1",
+  "password": "123"
+}
+
+
+### 2. 医生添加一条排班（doctorId 自动取登录的医生，不用填）
+POST http://localhost:8081/api/doctor/schedule/add
+Content-Type: application/json
+
+{
+  "scheduleDate": "2026-11-01",
+  "timeSlot": "上午",
+  "totalNum": 5
+}
+
+
+### 3. 查看医生排班列表（正常的话 bookedNum 应该是 0）
+GET http://localhost:8081/api/doctor/schedule/list
+
+
+### 4. 登录主人（owner1）—— 切换成主人身份
+POST http://localhost:8081/api/login
+Content-Type: application/json
+
+{
+  "username": "owner1",
+  "password": "123"
+}
+
+
+### 5. 主人提交预约（petId / doctorId / scheduleId 用顶部变量）
+POST http://localhost:8081/api/appointment/add
+Content-Type: application/json
+
+{
+  "petId": {{petId}},
+  "doctorId": {{doctorId}},
+  "scheduleId": {{scheduleId}},
+  "appointmentDate": "2026-11-01",
+  "timeSlot": "上午"
+}
+
+
+### 6. 取消预约（链接末尾的数字用顶部 appointmentId 变量）
+GET http://localhost:8081/api/appointment/cancel/{{appointmentId}}
