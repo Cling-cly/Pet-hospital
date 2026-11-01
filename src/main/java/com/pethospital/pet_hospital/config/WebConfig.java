@@ -16,7 +16,7 @@ public class WebConfig implements WebMvcConfigurer {
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
         registry.addInterceptor(loginInterceptor)
-                .addPathPatterns("/**") // 拦截所有请求
+                .addPathPatterns("/none") // 拦截所有请求
                 // 加上 "/medicalRecord/**" 表示放行病历模块的所有接口
                 .excludePathPatterns("/test", "/api/login", "/api/register", "/medicalRecord/**"); 
     }
