@@ -39,8 +39,12 @@ public class MedicalRecordServiceImpl extends ServiceImpl<MedicalRecordMapper, M
     public boolean archiveRecord(Long id, Long currentUserId, String role) {
         MedicalRecord record = this.getById(id);
         if (record == null) return false;
-        
-        // 只能归档自己的，或者管理员
+
+        // 只有医生和管理员可以归档，宠物主人一律拒绝
+        if (!"ADMIN".equals(role) && !"DOCTOR".equals(role)) {
+            return false;
+        }
+        // 医生只能归档自己的病历，管理员可归档全部
         if ("DOCTOR".equals(role) && !record.getDoctorId().equals(currentUserId)) {
             return false;
         }

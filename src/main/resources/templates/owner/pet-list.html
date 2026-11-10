@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>我的宠物 - 宠物医院</title>
+    <style>
+        body { font-family: "Microsoft YaHei", Arial, sans-serif; margin: 0; background: #f4f6f8; color: #2c3e50; }
+        .navbar { background: #3498db; color: #fff; padding: 12px 30px; display: flex; justify-content: space-between; align-items: center; }
+        .navbar .title { font-size: 18px; font-weight: bold; }
+        .navbar a { color: #fff; text-decoration: none; margin-left: 18px; font-size: 14px; }
+        .navbar a:hover { text-decoration: underline; }
+        .container { padding: 30px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; background: #fff; }
+        th, td { border: 1px solid #ddd; padding: 8px; text-align: center; }
+        th { background: #3498db; color: #fff; }
+        tr:nth-child(even) { background: #f2f2f2; }
+        .form-box { background: #fff; padding: 18px; border-radius: 6px; width: 300px; }
+        .form-group { margin-bottom: 10px; }
+        label { font-weight: bold; }
+        input { padding: 6px; border: 1px solid #ccc; border-radius: 4px; width: 100%; box-sizing: border-box; }
+        button { padding: 6px 14px; background: #3498db; color: #fff; border: none; border-radius: 4px; cursor: pointer; }
+        button:hover { background: #2980b9; }
+        button.danger { background: #e74c3c; }
+        button.danger:hover { background: #c0392b; }
+    </style>
+</head>
+<body>
+    <div class="navbar">
+        <div class="title">宠物医院管理系统</div>
+        <div>
+            <a href="/owner/home">返回首页</a>
+        </div>
+    </div>
+
+    <div class="container">
+        <h2>我的宠物档案</h2>
+
+        <!-- 添加宠物表单 -->
+        <div class="form-box">
+            <h3>添加新宠物</h3>
+            <div class="form-group">
+                <label>宠物名字：</label>
+                <input type="text" id="petName">
+            </div>
+            <div class="form-group">
+                <label>宠物种类：</label>
+                <input type="text" id="petSpecies" placeholder="如：猫 / 狗">
+            </div>
+            <button onclick="addPet()">添加</button>
+        </div>
+
+        <!-- 宠物列表 -->
+        <table id="petTable">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>名字</th>
+                    <th>种类</th>
+                    <th>性别</th>
+                    <th>操作</th>
+                </tr>
+            </thead>
+            <tbody id="petTableBody">
+                <!-- 数据将通过 JS 渲染到这里 -->
+            </tbody>
+        </table>
+    </div>
+
+    <script>
+        // 页面加载时获取数据
+        window.onload = function () {
+            loadPets();
+        };
+
+        // 获取宠物列表
+        function loadPets() {
+            fetch('/api/pet/list')
+                .then(response => response.json())
+                .then(res => {
+                    if (res.code === 200) {
+                        const tbody = document.getElementById('petTableBody');
+                        tbody.innerHTML = '';
+                        res.data.forEach(pet => {
+                            const tr = document.createElement('tr');
+                            tr.innerHTML = `
+                                <td>${pet.id}</td>
+                                <td>${pet.name}</td>
+                                <td>${pet.species || '-'}</td>
+                                <td>${pet.gender || '-'}</td>
+                                <td><button class="danger" onclick="deletePet(${pet.id})">删除</button></td>
+                            `;
+                            tbody.appendChild(tr);
+                        });
+                    } else {
+                        alert(res.msg); // 比如没登录会提示
+                    }
+                })
+                .catch(err => console.error(err));
+        }
+
+        // 添加宠物
+        function addPet() {
+            const name = document.getElementById('petName').value;
+            const species = document.getElementById('petSpecies').value;
+
+            if (!name) {
+                alert('请输入宠物名字');
+                return;
+            }
+
+            fetch('/api/pet/add', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ name: name, species: species })
+            })
+                .then(response => response.json())
+                .then(res => {
+                    alert(res.msg);
+                    if (res.code === 200) {
+                        document.getElementById('petName').value = '';
+                        document.getElementById('petSpecies').value = '';
+                        loadPets(); // 刷新列表
+                    }
+                });
+        }
+
+        // 删除宠物
+        function deletePet(id) {
+            if (confirm('确定删除这只宠物吗？')) {
+                fetch('/api/pet/delete/' + id)
+                    .then(response => response.json())
+                    .then(res => {
+                        alert(res.msg);
+                        if (res.code === 200) {
+                            loadPets(); // 刷新列表
+                        }
+                    });
+            }
+        }
+    </script>
+</body>
+</html>

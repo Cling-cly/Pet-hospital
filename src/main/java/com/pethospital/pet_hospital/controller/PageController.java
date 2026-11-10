@@ -1,20 +1,72 @@
 package com.pethospital.pet_hospital.controller;
 
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;
 
-@Controller // 注意：这里绝对是 @Controller，没有 Rest！
+@Controller // 页面跳转用 @Controller，返回模板名
 public class PageController {
 
-    // 访问排班页面
-    @GetMapping("/api/doctor/schedule/page")
-    public String toSchedulePage() {
-        return "doctor/schedule"; 
+    // 根路径：按角色跳转到对应首页，没登录去登录页
+    @GetMapping("/")
+    public String index(HttpServletRequest request) {
+        Object role = request.getSession().getAttribute("role");
+        if ("ADMIN".equals(role)) return "redirect:/admin/home";
+        if ("DOCTOR".equals(role)) return "redirect:/doctor/home";
+        if ("OWNER".equals(role)) return "redirect:/owner/home";
+        return "redirect:/login";
     }
 
-    // 访问预约页面
+    // ================== 公共页面 ==================
+
+    @GetMapping("/login")
+    public String loginPage() {
+        return "login";
+    }
+
+    @GetMapping("/register")
+    public String registerPage() {
+        return "register";
+    }
+
+    // ================== 宠物主人页面 ==================
+
+    @GetMapping("/owner/home")
+    public String ownerHome() {
+        return "owner/home";
+    }
+
+    @GetMapping("/owner/pet-list")
+    public String ownerPetList() {
+        return "owner/pet-list";
+    }
+
+    // ================== 医生页面 ==================
+
+    @GetMapping("/doctor/home")
+    public String doctorHome() {
+        return "doctor/home";
+    }
+
+    // ================== 管理员页面 ==================
+
+    @GetMapping("/admin/home")
+    public String adminHome() {
+        return "admin/home";
+    }
+
+    // ================== 旧页面路由（保留兼容，第8周统一清理成新路径） ==================
+
+    // 访问排班页面（医生）
+    @GetMapping("/api/doctor/schedule/page")
+    public String toSchedulePage() {
+        return "doctor/schedule";
+    }
+
+    // 访问预约页面（宠物主人）
     @GetMapping("/api/appointment/page")
     public String toAppointmentPage() {
-        return "owner/appointment-add"; 
+        return "owner/appointment-add";
     }
 }

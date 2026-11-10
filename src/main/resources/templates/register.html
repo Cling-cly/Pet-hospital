@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>注册 - 宠物医院</title>
+    <style>
+        body { font-family: "Microsoft YaHei", Arial, sans-serif; background: #eef2f5; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
+        .card { background: #fff; padding: 40px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,.1); width: 320px; }
+        h1 { text-align: center; color: #2c3e50; font-size: 22px; margin-top: 0; }
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; color: #555; font-size: 14px; }
+        input { width: 100%; box-sizing: border-box; padding: 9px; border: 1px solid #ccc; border-radius: 4px; font-size: 14px; }
+        button { width: 100%; background: #27ae60; color: #fff; border: none; padding: 10px; border-radius: 4px; font-size: 15px; cursor: pointer; }
+        button:hover { background: #219653; }
+        .tip { color: #c0392b; font-size: 13px; min-height: 18px; text-align: center; }
+        .links { text-align: center; font-size: 13px; margin-top: 12px; }
+        .links a { color: #3498db; text-decoration: none; }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h1>注册账号</h1>
+        <div class="form-group">
+            <label>用户名</label>
+            <input type="text" id="username" placeholder="请输入用户名">
+        </div>
+        <div class="form-group">
+            <label>密码</label>
+            <input type="password" id="password" placeholder="请输入密码">
+        </div>
+        <div class="form-group">
+            <label>真实姓名</label>
+            <input type="text" id="realName" placeholder="请输入真实姓名">
+        </div>
+        <div class="form-group">
+            <label>手机号</label>
+            <input type="text" id="phone" placeholder="请输入手机号">
+        </div>
+        <div id="tip" class="tip"></div>
+        <button onclick="doRegister()">注 册</button>
+        <div class="links">已有账号？<a href="/login">去登录</a></div>
+    </div>
+
+    <script>
+        function doRegister() {
+            const username = document.getElementById('username').value.trim();
+            const password = document.getElementById('password').value.trim();
+            const realName = document.getElementById('realName').value.trim();
+            const phone = document.getElementById('phone').value.trim();
+            const tip = document.getElementById('tip');
+
+            if (!username || !password || !realName) {
+                tip.textContent = '用户名、密码、真实姓名不能为空';
+                return;
+            }
+
+            fetch('/api/register', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ username: username, password: password, realName: realName, phone: phone })
+            })
+                .then(response => response.json())
+                .then(res => {
+                    if (res.code === 200) {
+                        alert('注册成功，请登录');
+                        location.href = '/login';
+                    } else {
+                        tip.textContent = res.msg;
+                    }
+                })
+                .catch(() => tip.textContent = '网络错误，请稍后再试');
+        }
+    </script>
+</body>
+</html>

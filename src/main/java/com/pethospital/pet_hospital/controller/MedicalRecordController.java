@@ -26,10 +26,9 @@ public class MedicalRecordController {
     // 管理员查看全部病历页面
     @GetMapping("/admin/medicalRecord/list")
     public String adminList(Model model, HttpSession session) {
-        // 假设你还没做登录拦截，先给个假身份测试
+        // 拦截器已保证登录，这里直接从 Session 取真实身份
         Long userId = (Long) session.getAttribute("userId");
         String role = (String) session.getAttribute("role");
-        if (userId == null) { userId = 1L; role = "ADMIN"; }
 
         List<MedicalRecord> list = medicalRecordService.getListByRole(userId, role);
         model.addAttribute("recordList", list);
@@ -41,7 +40,6 @@ public class MedicalRecordController {
     public String doctorList(Model model, HttpSession session) {
         Long userId = (Long) session.getAttribute("userId");
         String role = (String) session.getAttribute("role");
-        if (userId == null) { userId = 2L; role = "DOCTOR"; }
 
         List<MedicalRecord> list = medicalRecordService.getListByRole(userId, role);
         model.addAttribute("recordList", list);
@@ -60,7 +58,6 @@ public class MedicalRecordController {
         
         Long userId = (Long) session.getAttribute("userId");
         String role = (String) session.getAttribute("role");
-        if (userId == null) { userId = 3L; role = "OWNER"; }
 
         // 真实查库
         List<MedicalRecord> list = medicalRecordService.getListByRole(userId, role);
@@ -78,8 +75,17 @@ public class MedicalRecordController {
     @PostMapping("/api/medicalRecord/add")
     public String addApi(MedicalRecord record, HttpSession session) {
         Long userId = (Long) session.getAttribute("userId");
-        if (userId == null) { userId = 2L; } // 假医生
-        
+        String role = (String) session.getAttribute("role");
+
+        // 只有医生能写病历，防止宠物主人/管理员误提交
+        if (!"DOCTOR".equals(role)) {
+            return "redirect:/doctor/home";
+        }
+        // 后端兜底校验：诊断必填
+        if (record.getDiagnosis() == null || record.getDiagnosis().trim().isEmpty()) {
+            return "redirect:/doctor/medicalRecord/add";
+        }
+
         record.setVisitTime(LocalDateTime.now());
         medicalRecordService.addRecord(record, userId);
         
@@ -92,16 +98,13 @@ public class MedicalRecordController {
     public String archiveApi(@PathVariable Long id, HttpSession session) {
         Long userId = (Long) session.getAttribute("userId");
         String role = (String) session.getAttribute("role");
-        if (userId == null) { userId = 1L; role = "ADMIN"; }
-        
+
         medicalRecordService.archiveRecord(id, userId, role);
         
         // 根据角色重定向回对应的列表页
         if ("ADMIN".equals(role)) {
             return "redirect:/admin/medicalRecord/list";
         }
-        return "redirect:/doctor/medicalRecord/list"; 
+        return "redirect:/doctor/medicalRecord/list";
     }
-        // 临时加的测试接口，看这个类到底有没有被加载
-
 }
