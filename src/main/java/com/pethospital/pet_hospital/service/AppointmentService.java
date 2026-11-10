@@ -31,9 +31,11 @@ public class AppointmentService {
         }
 
         // 冲突检测
+        // 注意：LocalDate 直接传给 SQL Server 驱动会被当作 varbinary，
+        // 与 date 列比较报"数据类型不兼容"，所以转成 yyyy-MM-dd 字符串让数据库自动转换
         QueryWrapper<Appointment> query = new QueryWrapper<>();
         query.eq("doctor_id", app.getDoctorId())
-             .eq("appointment_date", app.getAppointmentDate())
+             .eq("appointment_date", app.getAppointmentDate().toString())
              .eq("time_slot", app.getTimeSlot())
              .eq("pet_id", app.getPetId())
              .ne("status", 2);

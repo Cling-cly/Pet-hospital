@@ -21,10 +21,19 @@ public class LoginInterceptor implements HandlerInterceptor {
             {"/api/admin", "ADMIN"},
             {"/api/doctor", "DOCTOR"},
             {"/api/appointment/all", "ADMIN"},      // 管理员预约管理接口
-            {"/api/appointment/doctor", "DOCTOR"},  // 医生端预约列表接口
+            // 医生端预约列表接口（注意：必须写全 /doctor/list，
+            // 否则前缀 /api/appointment/doctor 会误伤主人预约页要用的 /doctors 医生下拉接口）
+            {"/api/appointment/doctor/list", "DOCTOR"},
             {"/admin", "ADMIN"},
             {"/doctor", "DOCTOR"},
             {"/owner", "OWNER"},
+    };
+
+    // 只要求登录、任何角色都可访问的接口（放在角色规则之前判断）
+    // 注意：/api/doctor/schedule/list 是公开的排班查询接口，
+    // 预约挂号页（宠物主人用）要靠它加载医生的排班，所以不能限定 DOCTOR 角色
+    private static final String[] LOGIN_ONLY_PATHS = {
+            "/api/doctor/schedule/list",
     };
 
     @Override
@@ -50,7 +59,14 @@ public class LoginInterceptor implements HandlerInterceptor {
             return false;
         }
 
-        // 2. 已登录，检查角色是否符合该路径的要求
+        // 2. 只要求登录的接口：任何已登录角色都放行
+        for (String path : LOGIN_ONLY_PATHS) {
+            if (uri.startsWith(path)) {
+                return true;
+            }
+        }
+
+        // 3. 已登录，检查角色是否符合该路径的要求
         for (String[] rule : ROLE_RULES) {
             if (uri.startsWith(rule[0])) {
                 if (!rule[1].equals(role)) {
