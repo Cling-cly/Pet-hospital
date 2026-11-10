@@ -44,6 +44,21 @@
             <div class="info-row"><label>注册时间：</label><span id="i-createTime"></span></div>
         </div>
 
+        <!-- 修改资料 -->
+        <div class="card">
+            <h3>修改资料</h3>
+            <div class="form-group">
+                <label>真实姓名</label>
+                <input type="text" id="p-realName" placeholder="请输入真实姓名">
+            </div>
+            <div class="form-group">
+                <label>手机号（11位数字）</label>
+                <input type="text" id="p-phone" placeholder="请输入手机号">
+            </div>
+            <div id="ptip" class="tip"></div>
+            <button onclick="saveProfile()">保存资料</button>
+        </div>
+
         <!-- 修改密码 -->
         <div class="card">
             <h3>修改密码</h3>
@@ -77,10 +92,37 @@
                 document.getElementById('i-phone').textContent = u.phone || '-';
                 document.getElementById('i-role').textContent = u.role;
                 document.getElementById('i-createTime').textContent = u.createTime ? u.createTime.substring(0, 10) : '-';
+                // 回填到修改资料表单
+                document.getElementById('p-realName').value = u.realName || '';
+                document.getElementById('p-phone').value = u.phone || '';
                 // 按角色设置返回首页链接
                 const map = { ADMIN: '/admin/home', DOCTOR: '/doctor/home', OWNER: '/owner/home' };
                 document.getElementById('homeLink').href = map[u.role] || '/';
             });
+
+        // 保存个人资料
+        function saveProfile() {
+            const realName = document.getElementById('p-realName').value.trim();
+            const phone = document.getElementById('p-phone').value.trim();
+            const tip = document.getElementById('ptip');
+
+            if (!realName) { tip.className = 'tip err'; tip.textContent = '真实姓名不能为空'; return; }
+
+            fetch('/api/user/profile/update', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ realName: realName, phone: phone })
+            })
+                .then(r => r.json())
+                .then(res => {
+                    tip.className = 'tip ' + (res.code === 200 ? 'ok' : 'err');
+                    tip.textContent = res.msg;
+                    if (res.code === 200) {
+                        document.getElementById('i-realName').textContent = realName;
+                        document.getElementById('i-phone').textContent = phone || '-';
+                    }
+                });
+        }
 
         function changePassword() {
             const oldPassword = document.getElementById('oldPassword').value;

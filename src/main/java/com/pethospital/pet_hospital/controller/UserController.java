@@ -83,6 +83,22 @@ public class UserController {
         return Result.error(msg);
     }
 
+    // 修改个人资料（真实姓名、手机号）
+    @PostMapping("/user/profile/update")
+    public Result<String> updateProfile(@RequestBody Map<String, String> body, HttpSession session) {
+        Long userId = (Long) session.getAttribute("userId");
+        if (userId == null) return Result.error("请先登录");
+
+        String msg = userService.updateProfile(userId, body.get("realName"), body.get("phone"));
+        if ("success".equals(msg)) {
+            // 同步更新 Session 里的姓名，导航栏显示才不会过期
+            User user = userService.getById(userId);
+            session.setAttribute("realName", user.getRealName());
+            return Result.success("资料修改成功");
+        }
+        return Result.error(msg);
+    }
+
     // ================== 管理员用户管理（/api/admin/** 由拦截器限制仅 ADMIN） ==================
 
     // 用户列表（密码不返回）
@@ -110,6 +126,26 @@ public class UserController {
         String msg = userService.deleteUser(id, currentUserId);
         if ("success".equals(msg)) {
             return Result.success("删除成功");
+        }
+        return Result.error(msg);
+    }
+
+    // 管理员重置某用户的密码（用户忘记密码时使用）
+    @PostMapping("/admin/user/reset-password")
+    public Result<String> resetPassword(@RequestBody Map<String, String> body) {
+        String idStr = body.get("id");
+        if (idStr == null || idStr.trim().isEmpty()) {
+            return Result.error("请指定用户");
+        }
+        Long id;
+        try {
+            id = Long.parseLong(idStr.trim());
+        } catch (NumberFormatException e) {
+            return Result.error("用户ID格式错误");
+        }
+        String msg = userService.resetPassword(id, body.get("newPassword"));
+        if ("success".equals(msg)) {
+            return Result.success("密码已重置");
         }
         return Result.error(msg);
     }

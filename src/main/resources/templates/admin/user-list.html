@@ -94,7 +94,10 @@
                             <td>${u.phone || '-'}</td>
                             <td><span class="badge ${u.role}">${u.role}</span></td>
                             <td>${u.createTime ? u.createTime.substring(0, 10) : '-'}</td>
-                            <td><button class="danger" onclick="deleteUser(${u.id})">删除</button></td>
+                            <td>
+                                <button onclick="resetPwd(${u.id}, '${u.username}')">重置密码</button>
+                                <button class="danger" onclick="deleteUser(${u.id})">删除</button>
+                            </td>
                         `;
                         tbody.appendChild(tr);
                     });
@@ -123,6 +126,23 @@
                     alert(res.msg);
                     if (res.code === 200) loadUsers();
                 });
+        }
+
+        // 重置某个用户的密码
+        function resetPwd(id, username) {
+            const newPassword = prompt('给用户「' + username + '」设置新密码（至少6位）：');
+            if (newPassword === null) return;
+            if (newPassword.trim().length < 6) {
+                alert('新密码至少6位');
+                return;
+            }
+            fetch('/api/admin/user/reset-password', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ id: String(id), newPassword: newPassword.trim() })
+            })
+                .then(r => r.json())
+                .then(res => alert(res.msg));
         }
 
         function deleteUser(id) {

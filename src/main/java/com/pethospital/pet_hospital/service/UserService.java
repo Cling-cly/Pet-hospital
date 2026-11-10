@@ -52,7 +52,37 @@ public class UserService {
         return "success";
     }
 
+    // 修改个人资料（真实姓名、手机号）
+    public String updateProfile(Long userId, String realName, String phone) {
+        User user = userMapper.selectById(userId);
+        if (user == null) return "用户不存在";
+        if (realName != null && !realName.trim().isEmpty()) {
+            user.setRealName(realName.trim());
+        }
+        if (phone != null && !phone.trim().isEmpty()) {
+            // 手机号简单校验：11 位数字
+            if (!phone.trim().matches("\\d{11}")) {
+                return "手机号必须是11位数字";
+            }
+            user.setPhone(phone.trim());
+        }
+        userMapper.updateById(user);
+        return "success";
+    }
+
     // ================== 管理员用户管理 ==================
+
+    // 管理员重置某个用户的密码
+    public String resetPassword(Long id, String newPassword) {
+        if (newPassword == null || newPassword.trim().length() < 6) {
+            return "新密码至少6位";
+        }
+        User user = userMapper.selectById(id);
+        if (user == null) return "用户不存在";
+        user.setPassword(newPassword.trim());
+        userMapper.updateById(user);
+        return "success";
+    }
 
     // 全部用户列表
     public List<User> listAll() {
