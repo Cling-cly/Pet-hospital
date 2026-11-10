@@ -16,7 +16,7 @@ public class DoctorScheduleController {
     @Autowired
     private DoctorScheduleMapper scheduleMapper;
 
-    // 新增排班：加了 try-catch，失败时把真实错误原因返回给页面弹窗
+    // 新增排班：try-catch，失败时把真实错误原因返回给页面弹窗
     @PostMapping("/add")
     public Result<?> add(@RequestBody DoctorSchedule schedule, HttpSession session) {
         try {

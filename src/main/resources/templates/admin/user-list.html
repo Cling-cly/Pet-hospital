@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>用户管理 - 宠物医院</title>
+    <style>
+        body { font-family: "Microsoft YaHei", Arial, sans-serif; margin: 0; background: #f4f6f8; color: #2c3e50; }
+        .navbar { background: #8e44ad; color: #fff; padding: 12px 30px; display: flex; justify-content: space-between; align-items: center; }
+        .navbar .title { font-size: 18px; font-weight: bold; }
+        .navbar a { color: #fff; text-decoration: none; margin-left: 18px; font-size: 14px; }
+        .navbar a:hover { text-decoration: underline; }
+        .container { padding: 30px; }
+        .form-box { background: #fff; padding: 18px; border-radius: 6px; margin-bottom: 20px; }
+        .form-box h3 { margin-top: 0; }
+        .form-row { display: inline-block; margin-right: 14px; margin-bottom: 8px; }
+        .form-row label { font-weight: bold; margin-right: 4px; }
+        input, select { padding: 6px; border: 1px solid #ccc; border-radius: 4px; }
+        button { padding: 6px 14px; background: #8e44ad; color: #fff; border: none; border-radius: 4px; cursor: pointer; }
+        button:hover { background: #7d3c98; }
+        button.danger { background: #e74c3c; padding: 4px 10px; font-size: 13px; }
+        button.danger:hover { background: #c0392b; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; background: #fff; }
+        th, td { border: 1px solid #ddd; padding: 8px; text-align: center; }
+        th { background: #8e44ad; color: #fff; }
+        tr:nth-child(even) { background: #f2f2f2; }
+        .badge { padding: 2px 8px; border-radius: 10px; font-size: 12px; color: #fff; }
+        .badge.ADMIN { background: #8e44ad; }
+        .badge.DOCTOR { background: #27ae60; }
+        .badge.OWNER { background: #3498db; }
+    </style>
+</head>
+<body>
+    <div class="navbar">
+        <div class="title">宠物医院管理系统</div>
+        <div>
+            <a href="/admin/home">返回首页</a>
+        </div>
+    </div>
+
+    <div class="container">
+        <h2>用户管理</h2>
+
+        <!-- 新增用户 -->
+        <div class="form-box">
+            <h3>新增用户（可添加医生）</h3>
+            <div class="form-row"><label>用户名：</label><input type="text" id="username"></div>
+            <div class="form-row"><label>密码：</label><input type="text" id="password"></div>
+            <div class="form-row"><label>真实姓名：</label><input type="text" id="realName"></div>
+            <div class="form-row"><label>手机号：</label><input type="text" id="phone"></div>
+            <div class="form-row">
+                <label>角色：</label>
+                <select id="role">
+                    <option value="DOCTOR">医生 DOCTOR</option>
+                    <option value="ADMIN">管理员 ADMIN</option>
+                    <option value="OWNER">宠物主人 OWNER</option>
+                </select>
+            </div>
+            <button onclick="addUser()">添加</button>
+        </div>
+
+        <!-- 用户列表 -->
+        <table id="userTable">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>用户名</th>
+                    <th>真实姓名</th>
+                    <th>手机号</th>
+                    <th>角色</th>
+                    <th>注册时间</th>
+                    <th>操作</th>
+                </tr>
+            </thead>
+            <tbody id="userTableBody"></tbody>
+        </table>
+    </div>
+
+    <script>
+        window.onload = function () { loadUsers(); };
+
+        function loadUsers() {
+            fetch('/api/admin/user/list')
+                .then(r => r.json())
+                .then(res => {
+                    if (res.code !== 200) { alert(res.msg); return; }
+                    const tbody = document.getElementById('userTableBody');
+                    tbody.innerHTML = '';
+                    res.data.forEach(u => {
+                        const tr = document.createElement('tr');
+                        tr.innerHTML = `
+                            <td>${u.id}</td>
+                            <td>${u.username}</td>
+                            <td>${u.realName || '-'}</td>
+                            <td>${u.phone || '-'}</td>
+                            <td><span class="badge ${u.role}">${u.role}</span></td>
+                            <td>${u.createTime ? u.createTime.substring(0, 10) : '-'}</td>
+                            <td><button class="danger" onclick="deleteUser(${u.id})">删除</button></td>
+                        `;
+                        tbody.appendChild(tr);
+                    });
+                });
+        }
+
+        function addUser() {
+            const user = {
+                username: document.getElementById('username').value.trim(),
+                password: document.getElementById('password').value.trim(),
+                realName: document.getElementById('realName').value.trim(),
+                phone: document.getElementById('phone').value.trim(),
+                role: document.getElementById('role').value
+            };
+            if (!user.username || !user.password || !user.realName) {
+                alert('用户名、密码、真实姓名不能为空');
+                return;
+            }
+            fetch('/api/admin/user/add', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(user)
+            })
+                .then(r => r.json())
+                .then(res => {
+                    alert(res.msg);
+                    if (res.code === 200) loadUsers();
+                });
+        }
+
+        function deleteUser(id) {
+            if (!confirm('确定删除该用户吗？')) return;
+            fetch('/api/admin/user/delete/' + id)
+                .then(r => r.json())
+                .then(res => {
+                    alert(res.msg);
+                    if (res.code === 200) loadUsers();
+                });
+        }
+    </script>
+</body>
+</html>

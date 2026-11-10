@@ -29,11 +29,7 @@ public class AppointmentController {
     @Autowired
     private UserMapper userMapper;
 
-    /**
-     * 测试阶段取"当前宠物主人"的 id：
-     * 如果没登录、或登录的不是宠物主人（比如登了医生），统一当成 owner1(id=2)，
-     * 避免因为登录态问题导致查不到宠物。
-     */
+    
     private Long resolveOwnerId(HttpSession session) {
         Long uid = (Long) session.getAttribute("userId");
         if (uid == null) return 2L;

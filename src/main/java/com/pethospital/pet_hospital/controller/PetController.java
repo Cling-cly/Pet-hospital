@@ -46,4 +46,17 @@ public class PetController {
         boolean success = petService.deletePet(id, ownerId);
         return success ? Result.success("删除成功") : Result.error("删除失败");
     }
+
+    // 修改宠物档案（只能改自己的）
+    @PostMapping("/update")
+    public Result<String> update(@RequestBody Pet pet, HttpSession session) {
+        Long ownerId = (Long) session.getAttribute("userId");
+        if (ownerId == null) return Result.error("请先登录");
+
+        if (pet.getId() == null) return Result.error("缺少宠物ID");
+        if (pet.getName() == null || pet.getName().trim().isEmpty()) return Result.error("宠物名字不能为空");
+
+        boolean success = petService.updatePet(pet, ownerId);
+        return success ? Result.success("修改成功") : Result.error("修改失败：宠物不存在或不是你的宠物");
+    }
 }

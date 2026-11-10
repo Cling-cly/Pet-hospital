@@ -42,6 +42,12 @@ public class PageController {
         return "owner/pet-list";
     }
 
+    // 个人中心（三个角色通用）
+    @GetMapping("/owner/profile")
+    public String ownerProfile() {
+        return "owner/profile";
+    }
+
     // ================== 医生页面 ==================
 
     @GetMapping("/doctor/home")
@@ -54,6 +60,11 @@ public class PageController {
     @GetMapping("/admin/home")
     public String adminHome() {
         return "admin/home";
+    }
+
+    @GetMapping("/admin/user-list")
+    public String adminUserList() {
+        return "admin/user-list";
     }
 
     // ================== 旧页面路由（保留兼容，第8周统一清理成新路径） ==================

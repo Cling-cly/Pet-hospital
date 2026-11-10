@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>个人中心 - 宠物医院</title>
+    <style>
+        body { font-family: "Microsoft YaHei", Arial, sans-serif; margin: 0; background: #f4f6f8; color: #2c3e50; }
+        .navbar { background: #3498db; color: #fff; padding: 12px 30px; display: flex; justify-content: space-between; align-items: center; }
+        .navbar .title { font-size: 18px; font-weight: bold; }
+        .navbar a { color: #fff; text-decoration: none; margin-left: 18px; font-size: 14px; }
+        .navbar a:hover { text-decoration: underline; }
+        .container { padding: 30px; display: flex; gap: 20px; flex-wrap: wrap; }
+        .card { background: #fff; padding: 24px; border-radius: 8px; box-shadow: 0 1px 4px rgba(0,0,0,.08); width: 320px; }
+        .card h3 { margin-top: 0; border-bottom: 2px solid #3498db; padding-bottom: 8px; }
+        .info-row { margin-bottom: 10px; font-size: 14px; }
+        .info-row label { color: #888; display: inline-block; width: 80px; }
+        .form-group { margin-bottom: 12px; }
+        .form-group label { display: block; margin-bottom: 4px; font-size: 14px; color: #555; }
+        .form-group input { width: 100%; box-sizing: border-box; padding: 8px; border: 1px solid #ccc; border-radius: 4px; }
+        button { background: #3498db; color: #fff; border: none; padding: 8px 18px; border-radius: 4px; cursor: pointer; }
+        button:hover { background: #2980b9; }
+        .tip { font-size: 13px; min-height: 18px; margin: 6px 0; }
+        .tip.ok { color: #27ae60; }
+        .tip.err { color: #c0392b; }
+    </style>
+</head>
+<body>
+    <div class="navbar">
+        <div class="title">宠物医院管理系统</div>
+        <div>
+            <a id="homeLink" href="/">返回首页</a>
+        </div>
+    </div>
+
+    <div class="container">
+        <!-- 我的资料 -->
+        <div class="card">
+            <h3>我的资料</h3>
+            <div class="info-row"><label>用户ID：</label><span id="i-id"></span></div>
+            <div class="info-row"><label>用户名：</label><span id="i-username"></span></div>
+            <div class="info-row"><label>真实姓名：</label><span id="i-realName"></span></div>
+            <div class="info-row"><label>手机号：</label><span id="i-phone"></span></div>
+            <div class="info-row"><label>角色：</label><span id="i-role"></span></div>
+            <div class="info-row"><label>注册时间：</label><span id="i-createTime"></span></div>
+        </div>
+
+        <!-- 修改密码 -->
+        <div class="card">
+            <h3>修改密码</h3>
+            <div class="form-group">
+                <label>旧密码</label>
+                <input type="password" id="oldPassword">
+            </div>
+            <div class="form-group">
+                <label>新密码（至少6位）</label>
+                <input type="password" id="newPassword">
+            </div>
+            <div class="form-group">
+                <label>确认新密码</label>
+                <input type="password" id="newPassword2">
+            </div>
+            <div id="tip" class="tip"></div>
+            <button onclick="changePassword()">保存新密码</button>
+        </div>
+    </div>
+
+    <script>
+        // 加载个人资料
+        fetch('/api/user/profile')
+            .then(r => r.json())
+            .then(res => {
+                if (res.code !== 200) { alert(res.msg); return; }
+                const u = res.data;
+                document.getElementById('i-id').textContent = u.id;
+                document.getElementById('i-username').textContent = u.username;
+                document.getElementById('i-realName').textContent = u.realName || '-';
+                document.getElementById('i-phone').textContent = u.phone || '-';
+                document.getElementById('i-role').textContent = u.role;
+                document.getElementById('i-createTime').textContent = u.createTime ? u.createTime.substring(0, 10) : '-';
+                // 按角色设置返回首页链接
+                const map = { ADMIN: '/admin/home', DOCTOR: '/doctor/home', OWNER: '/owner/home' };
+                document.getElementById('homeLink').href = map[u.role] || '/';
+            });
+
+        function changePassword() {
+            const oldPassword = document.getElementById('oldPassword').value;
+            const newPassword = document.getElementById('newPassword').value;
+            const newPassword2 = document.getElementById('newPassword2').value;
+            const tip = document.getElementById('tip');
+
+            if (!oldPassword || !newPassword) { tip.className = 'tip err'; tip.textContent = '请填写完整'; return; }
+            if (newPassword !== newPassword2) { tip.className = 'tip err'; tip.textContent = '两次输入的新密码不一致'; return; }
+
+            fetch('/api/user/password', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ oldPassword: oldPassword, newPassword: newPassword })
+            })
+                .then(r => r.json())
+                .then(res => {
+                    tip.className = 'tip ' + (res.code === 200 ? 'ok' : 'err');
+                    tip.textContent = res.msg;
+                    if (res.code === 200) {
+                        document.getElementById('oldPassword').value = '';
+                        document.getElementById('newPassword').value = '';
+                        document.getElementById('newPassword2').value = '';
+                    }
+                });
+        }
+    </script>
+</body>
+</html>

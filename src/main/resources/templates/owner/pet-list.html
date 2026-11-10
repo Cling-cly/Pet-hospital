@@ -14,13 +14,17 @@
         th, td { border: 1px solid #ddd; padding: 8px; text-align: center; }
         th { background: #3498db; color: #fff; }
         tr:nth-child(even) { background: #f2f2f2; }
-        .form-box { background: #fff; padding: 18px; border-radius: 6px; width: 300px; }
-        .form-group { margin-bottom: 10px; }
-        label { font-weight: bold; }
-        input { padding: 6px; border: 1px solid #ccc; border-radius: 4px; width: 100%; box-sizing: border-box; }
+        .form-box { background: #fff; padding: 18px; border-radius: 6px; max-width: 620px; }
+        .form-box h3 { margin-top: 0; }
+        .form-row { display: inline-block; margin-right: 14px; margin-bottom: 8px; }
+        .form-row label { font-weight: bold; margin-right: 4px; }
+        input, select { padding: 6px; border: 1px solid #ccc; border-radius: 4px; width: 130px; }
         button { padding: 6px 14px; background: #3498db; color: #fff; border: none; border-radius: 4px; cursor: pointer; }
         button:hover { background: #2980b9; }
-        button.danger { background: #e74c3c; }
+        button.cancel { background: #95a5a6; }
+        button.edit { background: #f39c12; padding: 4px 10px; font-size: 13px; }
+        button.edit:hover { background: #d68910; }
+        button.danger { background: #e74c3c; padding: 4px 10px; font-size: 13px; }
         button.danger:hover { background: #c0392b; }
     </style>
 </head>
@@ -28,6 +32,7 @@
     <div class="navbar">
         <div class="title">宠物医院管理系统</div>
         <div>
+            <a href="/owner/profile">个人中心</a>
             <a href="/owner/home">返回首页</a>
         </div>
     </div>
@@ -35,18 +40,28 @@
     <div class="container">
         <h2>我的宠物档案</h2>
 
-        <!-- 添加宠物表单 -->
+        <!-- 添加/编辑宠物表单 -->
         <div class="form-box">
-            <h3>添加新宠物</h3>
-            <div class="form-group">
-                <label>宠物名字：</label>
-                <input type="text" id="petName">
+            <h3 id="formTitle">添加新宠物</h3>
+            <input type="hidden" id="petId">
+            <div class="form-row"><label>名字*：</label><input type="text" id="petName"></div>
+            <div class="form-row"><label>种类：</label><input type="text" id="petSpecies" placeholder="猫/狗"></div>
+            <div class="form-row"><label>品种：</label><input type="text" id="petBreed"></div>
+            <div class="form-row"><label>年龄：</label><input type="number" id="petAge"></div>
+            <div class="form-row">
+                <label>性别：</label>
+                <select id="petGender">
+                    <option value="">未知</option>
+                    <option value="公">公</option>
+                    <option value="母">母</option>
+                </select>
             </div>
-            <div class="form-group">
-                <label>宠物种类：</label>
-                <input type="text" id="petSpecies" placeholder="如：猫 / 狗">
+            <div class="form-row"><label>体重(kg)：</label><input type="number" id="petWeight" step="0.1"></div>
+            <div class="form-row"><label>过敏史：</label><input type="text" id="petAllergy" placeholder="如：青霉素"></div>
+            <div>
+                <button id="submitBtn" onclick="submitPet()">添加</button>
+                <button id="cancelBtn" class="cancel" style="display:none;" onclick="resetForm()">取消编辑</button>
             </div>
-            <button onclick="addPet()">添加</button>
         </div>
 
         <!-- 宠物列表 -->
@@ -56,72 +71,109 @@
                     <th>ID</th>
                     <th>名字</th>
                     <th>种类</th>
+                    <th>品种</th>
+                    <th>年龄</th>
                     <th>性别</th>
+                    <th>体重</th>
+                    <th>过敏史</th>
                     <th>操作</th>
                 </tr>
             </thead>
-            <tbody id="petTableBody">
-                <!-- 数据将通过 JS 渲染到这里 -->
-            </tbody>
+            <tbody id="petTableBody"></tbody>
         </table>
     </div>
 
     <script>
-        // 页面加载时获取数据
-        window.onload = function () {
-            loadPets();
-        };
+        window.onload = function () { loadPets(); };
 
         // 获取宠物列表
         function loadPets() {
             fetch('/api/pet/list')
                 .then(response => response.json())
                 .then(res => {
-                    if (res.code === 200) {
-                        const tbody = document.getElementById('petTableBody');
-                        tbody.innerHTML = '';
-                        res.data.forEach(pet => {
-                            const tr = document.createElement('tr');
-                            tr.innerHTML = `
-                                <td>${pet.id}</td>
-                                <td>${pet.name}</td>
-                                <td>${pet.species || '-'}</td>
-                                <td>${pet.gender || '-'}</td>
-                                <td><button class="danger" onclick="deletePet(${pet.id})">删除</button></td>
-                            `;
-                            tbody.appendChild(tr);
-                        });
-                    } else {
-                        alert(res.msg); // 比如没登录会提示
-                    }
+                    if (res.code !== 200) { alert(res.msg); return; }
+                    const tbody = document.getElementById('petTableBody');
+                    tbody.innerHTML = '';
+                    res.data.forEach(pet => {
+                        const tr = document.createElement('tr');
+                        tr.innerHTML = `
+                            <td>${pet.id}</td>
+                            <td>${pet.name}</td>
+                            <td>${pet.species || '-'}</td>
+                            <td>${pet.breed || '-'}</td>
+                            <td>${pet.age ?? '-'}</td>
+                            <td>${pet.gender || '-'}</td>
+                            <td>${pet.weight ?? '-'}</td>
+                            <td>${pet.allergy || '-'}</td>
+                            <td>
+                                <button class="edit" onclick="editPet(${pet.id})">编辑</button>
+                                <button class="danger" onclick="deletePet(${pet.id})">删除</button>
+                            </td>
+                        `;
+                        tbody.appendChild(tr);
+                    });
                 })
                 .catch(err => console.error(err));
         }
 
-        // 添加宠物
-        function addPet() {
-            const name = document.getElementById('petName').value;
-            const species = document.getElementById('petSpecies').value;
+        // 提交：有 petId 就是编辑，没有就是添加
+        function submitPet() {
+            const id = document.getElementById('petId').value;
+            const data = {
+                id: id ? Number(id) : null,
+                name: document.getElementById('petName').value.trim(),
+                species: document.getElementById('petSpecies').value.trim(),
+                breed: document.getElementById('petBreed').value.trim(),
+                age: document.getElementById('petAge').value ? Number(document.getElementById('petAge').value) : null,
+                gender: document.getElementById('petGender').value,
+                weight: document.getElementById('petWeight').value ? Number(document.getElementById('petWeight').value) : null,
+                allergy: document.getElementById('petAllergy').value.trim()
+            };
+            if (!data.name) { alert('请输入宠物名字'); return; }
 
-            if (!name) {
-                alert('请输入宠物名字');
-                return;
-            }
-
-            fetch('/api/pet/add', {
+            const isEdit = !!id;
+            fetch(isEdit ? '/api/pet/update' : '/api/pet/add', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ name: name, species: species })
+                body: JSON.stringify(data)
             })
                 .then(response => response.json())
                 .then(res => {
                     alert(res.msg);
-                    if (res.code === 200) {
-                        document.getElementById('petName').value = '';
-                        document.getElementById('petSpecies').value = '';
-                        loadPets(); // 刷新列表
-                    }
+                    if (res.code === 200) { resetForm(); loadPets(); }
                 });
+        }
+
+        // 点编辑：把行数据填进表单
+        function editPet(id) {
+            fetch('/api/pet/list')
+                .then(r => r.json())
+                .then(res => {
+                    const pet = res.data.find(p => p.id === id);
+                    if (!pet) return;
+                    document.getElementById('petId').value = pet.id;
+                    document.getElementById('petName').value = pet.name || '';
+                    document.getElementById('petSpecies').value = pet.species || '';
+                    document.getElementById('petBreed').value = pet.breed || '';
+                    document.getElementById('petAge').value = pet.age ?? '';
+                    document.getElementById('petGender').value = pet.gender || '';
+                    document.getElementById('petWeight').value = pet.weight ?? '';
+                    document.getElementById('petAllergy').value = pet.allergy || '';
+                    document.getElementById('formTitle').textContent = '编辑宠物：' + pet.name;
+                    document.getElementById('submitBtn').textContent = '保存修改';
+                    document.getElementById('cancelBtn').style.display = 'inline-block';
+                    window.scrollTo(0, 0);
+                });
+        }
+
+        // 取消编辑，恢复为添加模式
+        function resetForm() {
+            document.getElementById('petId').value = '';
+            ['petName','petSpecies','petBreed','petAge','petWeight','petAllergy'].forEach(i => document.getElementById(i).value = '');
+            document.getElementById('petGender').value = '';
+            document.getElementById('formTitle').textContent = '添加新宠物';
+            document.getElementById('submitBtn').textContent = '添加';
+            document.getElementById('cancelBtn').style.display = 'none';
         }
 
         // 删除宠物
@@ -131,9 +183,7 @@
                     .then(response => response.json())
                     .then(res => {
                         alert(res.msg);
-                        if (res.code === 200) {
-                            loadPets(); // 刷新列表
-                        }
+                        if (res.code === 200) loadPets();
                     });
             }
         }
