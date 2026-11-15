@@ -3,10 +3,6 @@
   <head>
     <meta charset="UTF-8" />
     <title>医生录入病历</title>
-    <link
-      rel="stylesheet"
-      href="https://unpkg.com/element-plus/dist/index.css"
-    />
     <style>
       .form-container {
         width: 500px;
@@ -14,6 +10,7 @@
         padding: 20px;
         border: 1px solid #ccc;
         border-radius: 8px;
+        background: #fff;
       }
       .form-group {
         margin-bottom: 15px;
@@ -21,12 +18,16 @@
       .form-group label {
         display: block;
         margin-bottom: 5px;
+        font-weight: bold;
       }
       .form-group input,
-      .form-group textarea {
+      .form-group textarea,
+      .form-group select {
         width: 100%;
         padding: 8px;
         box-sizing: border-box;
+        border: 1px solid #ddd;
+        border-radius: 4px;
       }
       .btn {
         padding: 10px 20px;
@@ -35,37 +36,65 @@
         border: none;
         border-radius: 4px;
         cursor: pointer;
+        width: 100%;
+        font-size: 16px;
+      }
+      .btn:hover {
+        background: #66b1ff;
       }
     </style>
   </head>
-  <body>
+  <body style="background-color: #f5f7fa">
     <div class="form-container">
-      <h2>录入新病历</h2>
+      <h2 style="text-align: center">录入新病历</h2>
+
       <form th:action="@{/api/medicalRecord/add}" method="post">
+        <!-- 错误提示 -->
+        <div
+          th:if="${errorMsg}"
+          style="
+            color: red;
+            font-weight: bold;
+            text-align: center;
+            margin-bottom: 15px;
+          "
+          th:text="${errorMsg}"
+        ></div>
+
+        <!-- L1: 选择已就诊预约 -->
         <div class="form-group">
-          <label>预约ID (必填):</label>
-          <input type="number" name="appointmentId" required />
+          <label>选择已就诊预约：</label>
+          <select name="appointmentId" required>
+            <option value="">请选择你的已就诊预约</option>
+            <option
+              th:each="appt : ${apptList}"
+              th:value="${appt.id}"
+              th:text="'预约ID:' + ${appt.id} + ' | 宠物: ' + ${appt.petName} + ' | 主人: ' + ${appt.ownerName}"
+            ></option>
+          </select>
         </div>
-        <div class="form-group">
-          <label>宠物ID (必填):</label>
-          <input type="number" name="petId" required />
-        </div>
-        <div class="form-group">
-          <label>主人ID (必填):</label>
-          <input type="number" name="ownerId" required />
-        </div>
+
         <div class="form-group">
           <label>症状:</label>
-          <textarea name="symptoms" rows="3"></textarea>
+          <textarea name="symptoms" rows="2"></textarea>
         </div>
+
         <div class="form-group">
           <label>诊断 (必填):</label>
           <input type="text" name="diagnosis" required />
         </div>
+
+        <!-- L2: 新增字段 -->
         <div class="form-group">
-          <label>处方:</label>
-          <textarea name="prescription" rows="3"></textarea>
+          <label>治疗方案:</label>
+          <textarea name="treatment" rows="2"></textarea>
         </div>
+
+        <div class="form-group">
+          <label>备注:</label>
+          <textarea name="remark" rows="2"></textarea>
+        </div>
+
         <button type="submit" class="btn">保存病历</button>
       </form>
     </div>
