@@ -1,114 +1,168 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html lang="zh-CN">
 <head>
-    <meta charset="UTF-8">
-    <title>医生排班设置</title>
-    <style>
-        body { font-family: "Microsoft YaHei", Arial, sans-serif; margin: 30px; }
-        h1 { color: #2c3e50; }
-        .form-box { background:#f8f9fa; padding:15px; border-radius:6px; margin-bottom:20px; }
-        input { margin: 5px 10px 5px 0; padding: 5px; }
-        button { background:#3498db; color:#fff; border:none; padding:6px 16px; border-radius:4px; cursor:pointer; }
-        button:hover { background:#2980b9; }
-        table { border-collapse: collapse; width: 100%; margin-top: 10px; }
-        th, td { border: 1px solid #ddd; padding: 8px; text-align: center; }
-        th { background: #3498db; color: #fff; }
-        tr:nth-child(even) { background: #f2f2f2; }
-        .tip { color:#666; padding:10px 0; }
-        .err { color:#c0392b; }
-    </style>
+<meta charset="UTF-8">
+<title>医生排班管理</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: "Microsoft YaHei", sans-serif; background: #f0f4f8; padding: 24px; color: #2d3748; }
+  .card { background: #fff; border-radius: 10px; padding: 24px; margin-bottom: 20px; box-shadow: 0 2px 8px rgba(0,0,0,.08); }
+  h1 { font-size: 22px; margin-bottom: 6px; color: #1a365d; }
+  .sub { color: #718096; font-size: 13px; margin-bottom: 18px; }
+  .form-row { display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-end; }
+  .field { display: flex; flex-direction: column; gap: 4px; }
+  .field label { font-size: 13px; color: #4a5568; }
+  .field input, .field select { padding: 8px 10px; border: 1px solid #cbd5e0; border-radius: 6px; font-size: 14px; min-width: 160px; }
+  button { padding: 9px 18px; border: none; border-radius: 6px; font-size: 14px; cursor: pointer; color: #fff; }
+  .btn-main { background: #3182ce; }
+  .btn-main:hover { background: #2b6cb0; }
+  .btn-green { background: #38a169; padding: 5px 10px; font-size: 12px; }
+  .btn-orange { background: #dd6b20; padding: 5px 10px; font-size: 12px; }
+  .btn-red { background: #e53e3e; padding: 5px 10px; font-size: 12px; }
+  .btn-gray { background: #a0aec0; padding: 5px 10px; font-size: 12px; cursor: not-allowed; }
+  table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+  th, td { border-bottom: 1px solid #e2e8f0; padding: 10px 12px; text-align: left; font-size: 14px; }
+  th { background: #f7fafc; color: #4a5568; font-weight: 600; }
+  tr:hover td { background: #f7fafc; }
+  .badge { display: inline-block; padding: 3px 10px; border-radius: 12px; font-size: 12px; }
+  .b-ok { background: #c6f6d5; color: #22543d; }
+  .b-stop { background: #fed7d7; color: #742a2a; }
+  .full { background: #fefcbf; color: #744210; padding: 3px 10px; border-radius: 12px; font-size: 12px; }
+  .tip { margin-top: 14px; padding: 10px 14px; background: #ebf8ff; border-left: 4px solid #3182ce; font-size: 13px; color: #2c5282; border-radius: 4px; }
+  .nav { margin-bottom: 16px; font-size: 13px; }
+  .nav a { color: #3182ce; text-decoration: none; margin-right: 14px; }
+  #msg { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); padding: 12px 22px; border-radius: 8px; display: none; font-size: 14px; z-index: 99; box-shadow: 0 4px 12px rgba(0,0,0,.15); }
+  .msg-ok { background: #c6f6d5; color: #22543d; }
+  .msg-err { background: #fed7d7; color: #742a2a; }
+</style>
 </head>
 <body>
-    <h1>医生排班设置</h1>
-    <div class="form-box">
-        <label>排班日期：</label>
-        <input type="date" id="scheduleDate">
-        <label>时间段：</label>
-        <input type="text" id="timeSlot" placeholder="例如 09:00-10:00">
-        <label>可预约人数：</label>
-        <input type="number" id="totalNum" value="5">
-        <button onclick="addSchedule()">提交排班</button>
+<div class="nav">
+  <a href="/api/doctor/schedule/page">排班管理</a>
+  <a href="/api/doctor/appointment/page">我的预约列表</a>
+</div>
+
+<div class="card">
+  <h1>医生排班管理</h1>
+  <div class="sub">只显示你自己的排班 · 可停诊/复诊 · 可调整号源 · 已有预约的排班不能删除</div>
+
+  <div class="form-row">
+    <div class="field">
+      <label>出诊日期</label>
+      <input type="date" id="date">
     </div>
+    <div class="field">
+      <label>时间段（如 09:00-10:00）</label>
+      <input type="text" id="slot" placeholder="09:00-10:00">
+    </div>
+    <div class="field">
+      <label>总号源数</label>
+      <input type="number" id="total" min="1" value="5" style="width:100px">
+    </div>
+    <button class="btn-main" onclick="addSchedule()">提交排班</button>
+  </div>
+  <div class="tip">时间段请用<b>英文冒号</b>（09:00-10:00）。同一医生 + 同一天 + 同一时段只能有一条排班。</div>
+</div>
 
-    <h2>数据库里已有的排班（直接从数据库读取）</h2>
-    <div id="tip" class="tip">正在读取...</div>
-    <table id="tbl"></table>
+<div class="card">
+  <h1 style="font-size:18px">我的排班列表</h1>
+  <table>
+    <thead>
+      <tr><th>排班ID</th><th>日期</th><th>时间段</th><th>总号源</th><th>已约</th><th>剩余</th><th>状态</th><th>操作</th></tr>
+    </thead>
+    <tbody id="tbody"></tbody>
+  </table>
+</div>
 
-    <script>
-        // 从数据库读取排班列表并显示成表格
-        function loadList() {
-            fetch('/api/doctor/schedule/list')
-                .then(function(r){ return r.json(); })
-                .then(function(res){
-                    var tbl = document.getElementById('tbl');
-                    var tip = document.getElementById('tip');
-                    if (res.code !== 200) {
-                        tbl.innerHTML = '';
-                        tip.className = 'tip err';
-                        tip.innerText = '读取失败（多半是数据库没连上）：' + res.msg;
-                        return;
-                    }
-                    var list = res.data || [];
-                    if (list.length === 0) {
-                        tbl.innerHTML = '';
-                        tip.className = 'tip';
-                        tip.innerText = '数据库里还没有排班数据，请在上方添加一条。';
-                        return;
-                    }
-                    tip.className = 'tip';
-                    tip.innerText = '共 ' + list.length + ' 条排班记录（提交后这里会自动刷新）：';
-                    var html = '<tr><th>ID</th><th>医生ID</th><th>日期</th><th>时间段</th><th>总人数</th><th>已预约</th><th>状态</th></tr>';
-                    list.forEach(function(s){
-                        html += '<tr>'
-                            + '<td>' + s.id + '</td>'
-                            + '<td>' + s.doctorId + '</td>'
-                            + '<td>' + s.scheduleDate + '</td>'
-                            + '<td>' + s.timeSlot + '</td>'
-                            + '<td>' + s.totalNum + '</td>'
-                            + '<td>' + s.bookedNum + '</td>'
-                            + '<td>' + (s.status === 1 ? '可预约' : '停诊') + '</td>'
-                            + '</tr>';
-                    });
-                    tbl.innerHTML = html;
-                })
-                .catch(function(e){
-                    document.getElementById('tip').className = 'tip err';
-                    document.getElementById('tip').innerText = '请求异常：' + e;
-                });
-        }
+<div id="msg"></div>
 
-        // 提交排班
-        function addSchedule() {
-            var date = document.getElementById('scheduleDate').value;
-            var slot = document.getElementById('timeSlot').value;
-            var num = document.getElementById('totalNum').value;
+<script>
+const BASE = '';
+function tip(text, ok) {
+  const m = document.getElementById('msg');
+  m.textContent = text;
+  m.className = ok ? 'msg-ok' : 'msg-err';
+  m.style.display = 'block';
+  setTimeout(() => { m.style.display = 'none'; }, 4000);
+}
 
-            if (!date || !slot) {
-                alert('请先填写日期和时间段！');
-                return;
-            }
+async function loadList() {
+  const res = await fetch(BASE + '/api/doctor/schedule/mine');
+  const data = await res.json();
+  if (data.code !== 200) {
+    document.getElementById('tbody').innerHTML =
+      '<tr><td colspan="8" style="color:#e53e3e">' + (data.msg || '加载失败') + '（请先用医生账号登录）</td></tr>';
+    return;
+  }
+  const list = data.data || [];
+  if (list.length === 0) {
+    document.getElementById('tbody').innerHTML = '<tr><td colspan="8">暂无排班，先在上方添加一条</td></tr>';
+    return;
+  }
+  let html = '';
+  for (const s of list) {
+    const remain = s.totalNum - s.bookedNum;
+    const st = s.status === 1
+      ? '<span class="badge b-ok">正常接诊</span>'
+      : '<span class="badge b-stop">已停诊</span>';
+    const full = (s.bookedNum >= s.totalNum && s.status === 1) ? ' <span class="full">已满</span>' : '';
+    const stBtn = s.status === 1
+      ? '<button class="btn-orange" onclick="changeStatus(' + s.id + ',0)">停诊</button>'
+      : '<button class="btn-green" onclick="changeStatus(' + s.id + ',1)">复诊</button>';
+    const totalBtn = '<button class="btn-main" style="padding:5px 10px;font-size:12px" onclick="changeTotal(' + s.id + ',' + s.bookedNum + ',' + s.totalNum + ')">改号源</button>';
+    const delBtn = s.bookedNum === 0
+      ? '<button class="btn-red" onclick="del(' + s.id + ')">删除</button>'
+      : '<button class="btn-gray" title="已有预约，不能删除">删除</button>';
+    html += '<tr><td>' + s.id + '</td><td>' + s.scheduleDate + '</td><td>' + s.timeSlot + '</td>'
+      + '<td>' + s.totalNum + '</td><td>' + s.bookedNum + '</td><td>' + remain + full + '</td>'
+      + '<td>' + st + '</td><td>' + stBtn + ' ' + totalBtn + ' ' + delBtn + '</td></tr>';
+  }
+  document.getElementById('tbody').innerHTML = html;
+}
 
-            fetch('/api/doctor/schedule/add', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    scheduleDate: date,
-                    timeSlot: slot,
-                    totalNum: parseInt(num)
-                })
-            })
-            .then(function(response){ return response.json(); })
-            .then(function(data){
-                // 成功或失败，都把后端返回的真实信息弹出来
-                alert(data.msg);
-                loadList(); // 提交后立刻刷新列表，数据进没进库一眼看到
-            })
-            .catch(function(error){
-                alert('请求异常：' + error);
-            });
-        }
+async function addSchedule() {
+  const date = document.getElementById('date').value;
+  const slot = document.getElementById('slot').value.trim();
+  const total = document.getElementById('total').value;
+  if (!date || !slot || !total) { tip('日期、时间段、号源数都要填', false); return; }
+  const res = await fetch(BASE + '/api/doctor/schedule/add', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ scheduleDate: date, timeSlot: slot, totalNum: Number(total) })
+  });
+  const data = await res.json();
+  if (data.code === 200) { tip('排班成功，已写入数据库！', true); loadList(); }
+  else tip('失败：' + data.msg, false);
+}
 
-        loadList(); // 页面一打开就加载列表
-    </script>
+async function changeStatus(id, status) {
+  if (!confirm(status === 0 ? '确定停诊这条排班吗？已约的预约不会被删除，主人端将看不到此排班。' : '确定恢复接诊吗？')) return;
+  const res = await fetch(BASE + '/api/doctor/schedule/status/' + id + '?status=' + status, { method: 'POST' });
+  const data = await res.json();
+  tip(data.msg, data.code === 200);
+  if (data.code === 200) loadList();
+}
+
+async function changeTotal(id, booked, oldTotal) {
+  const input = prompt('新的总号源数（不能小于已约数 ' + booked + '）：', oldTotal);
+  if (input === null) return;
+  const n = Number(input);
+  if (!n || n < 1 || n < booked) { tip('号源数必须是正整数且不小于已约数 ' + booked, false); return; }
+  const res = await fetch(BASE + '/api/doctor/schedule/total/' + id + '?totalNum=' + n, { method: 'POST' });
+  const data = await res.json();
+  tip(data.msg, data.code === 200);
+  if (data.code === 200) loadList();
+}
+
+async function del(id) {
+  if (!confirm('确定删除这条排班吗？（删除后不可恢复）')) return;
+  const res = await fetch(BASE + '/api/doctor/schedule/delete/' + id, { method: 'POST' });
+  const data = await res.json();
+  tip(data.msg, data.code === 200);
+  if (data.code === 200) loadList();
+}
+
+loadList();
+</script>
 </body>
 </html>

@@ -1,110 +1,112 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html lang="zh-CN">
 <head>
-    <meta charset="UTF-8">
-    <title>医生端 - 我的预约</title>
-    <style>
-        body { font-family: "Microsoft YaHei", Arial, sans-serif; margin: 30px; color: #2c3e50; }
-        h1 { color: #2c3e50; }
-        .nav { font-size: 14px; margin-bottom: 16px; }
-        .nav a { color: #3498db; text-decoration: none; margin-right: 12px; }
-        .nav a:hover { text-decoration: underline; }
-        .stats { margin-bottom: 12px; }
-        .badge { display:inline-block; padding:4px 12px; border-radius:12px; color:#fff; font-size:13px; margin-right:8px; }
-        .blue { background:#3498db; } .orange { background:#e67e22; } .green { background:#27ae60; } .gray { background:#95a5a6; }
-        table { border-collapse: collapse; width: 100%; margin-top: 10px; }
-        th, td { border: 1px solid #ddd; padding: 8px; text-align: center; }
-        th { background: #3498db; color: #fff; }
-        tr:nth-child(even) { background: #f2f2f2; }
-        button { background:#27ae60; color:#fff; border:none; padding:5px 12px; border-radius:4px; cursor:pointer; }
-        button:hover { background:#219150; }
-        .tip { color:#666; padding:8px 0; }
-        .tip.err { color:#c0392b; }
-    </style>
+<meta charset="UTF-8">
+<title>医生端预约列表</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: "Microsoft YaHei", sans-serif; background: #f0f4f8; padding: 24px; color: #2d3748; }
+  .card { background: #fff; border-radius: 10px; padding: 24px; margin-bottom: 20px; box-shadow: 0 2px 8px rgba(0,0,0,.08); }
+  h1 { font-size: 22px; margin-bottom: 6px; color: #1a365d; }
+  .sub { color: #718096; font-size: 13px; margin-bottom: 18px; }
+  .badges { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+  .badge-box { background: #f7fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px 18px; text-align: center; min-width: 90px; }
+  .badge-box .num { font-size: 22px; font-weight: 700; }
+  .badge-box .lab { font-size: 12px; color: #718096; }
+  table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+  th, td { border-bottom: 1px solid #e2e8f0; padding: 10px 12px; text-align: left; font-size: 14px; }
+  th { background: #f7fafc; color: #4a5568; font-weight: 600; }
+  tr:hover td { background: #f7fafc; }
+  .badge { display: inline-block; padding: 3px 10px; border-radius: 12px; font-size: 12px; }
+  .b0 { background: #feebc8; color: #7b341e; }
+  .b1 { background: #c6f6d5; color: #22543d; }
+  .b2 { background: #e2e8f0; color: #4a5568; }
+  .b3 { background: #fed7d7; color: #742a2a; }
+  .btn-green { background: #38a169; padding: 5px 10px; font-size: 12px; border: none; border-radius: 6px; cursor: pointer; color: #fff; }
+  .nav { margin-bottom: 16px; font-size: 13px; }
+  .nav a { color: #3182ce; text-decoration: none; margin-right: 14px; }
+  #msg { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); padding: 12px 22px; border-radius: 8px; display: none; font-size: 14px; z-index: 99; box-shadow: 0 4px 12px rgba(0,0,0,.15); }
+  .msg-ok { background: #c6f6d5; color: #22543d; }
+  .msg-err { background: #fed7d7; color: #742a2a; }
+</style>
 </head>
 <body>
-    <h1>医生端 - 我的预约</h1>
-    <p class="nav">
-        <a href="/api/appointment/page">宠物主人预约页</a>
-        <a href="/api/doctor/schedule/page">排班设置</a>
-        <a href="/api/admin/appointment/page">管理员预约管理</a>
-    </p>
+<div class="nav">
+  <a href="/api/doctor/schedule/page">排班管理</a>
+  <a href="/api/doctor/appointment/page">我的预约列表</a>
+</div>
 
-    <div class="stats" id="stats"></div>
-    <div id="tip" class="tip">加载中...</div>
-    <table id="tbl"></table>
+<div class="card">
+  <h1>我的预约列表（医生端）</h1>
+  <div class="sub">只显示医生是你的预约 · 待就诊的可标记为已就诊（之后交给病历模块填写病历）</div>
+  <div class="badges" id="badges"></div>
+  <table>
+    <thead>
+      <tr><th>预约ID</th><th>宠物</th><th>主人</th><th>日期</th><th>时间段</th><th>状态</th><th>操作</th></tr>
+    </thead>
+    <tbody id="tbody"></tbody>
+  </table>
+</div>
 
-    <script>
-        function statusText(s) {
-            if (s === 0) return '待就诊';
-            if (s === 1) return '已就诊';
-            return '已取消';
-        }
+<div id="msg"></div>
 
-        function load() {
-            fetch('/api/appointment/doctor/list')
-                .then(function(r){ return r.json(); })
-                .then(function(res){
-                    var tbl = document.getElementById('tbl');
-                    var tip = document.getElementById('tip');
-                    var stats = document.getElementById('stats');
-                    if (res.code !== 200) {
-                        tbl.innerHTML = '';
-                        stats.innerHTML = '';
-                        tip.className = 'tip err';
-                        tip.innerText = '读取失败：' + res.msg;
-                        return;
-                    }
-                    var list = res.data || [];
-                    var wait = 0, done = 0, cancel = 0;
-                    list.forEach(function(a){
-                        if (a.status === 0) wait++;
-                        else if (a.status === 1) done++;
-                        else cancel++;
-                    });
-                    stats.innerHTML = '<span class="badge blue">全部 ' + list.length + '</span>'
-                        + '<span class="badge orange">待就诊 ' + wait + '</span>'
-                        + '<span class="badge green">已就诊 ' + done + '</span>'
-                        + '<span class="badge gray">已取消 ' + cancel + '</span>';
+<script>
+const S = { 0: ['待就诊', 'b0'], 1: ['已就诊', 'b1'], 2: ['已取消', 'b2'], 3: ['已过期', 'b3'] };
 
-                    if (list.length === 0) {
-                        tbl.innerHTML = '';
-                        tip.className = 'tip';
-                        tip.innerText = '还没有预约记录。';
-                        return;
-                    }
-                    tip.className = 'tip';
-                    tip.innerText = '共 ' + list.length + ' 条预约记录：';
-                    var html = '<tr><th>预约ID</th><th>宠物</th><th>主人</th><th>日期</th><th>时间段</th><th>状态</th><th>操作</th></tr>';
-                    list.forEach(function(a){
-                        var op = '-';
-                        if (a.status === 0) {
-                            op = '<button onclick="markVisited(' + a.id + ')">标记已就诊</button>';
-                        }
-                        html += '<tr><td>' + a.id + '</td><td>' + a.petName + '</td><td>' + a.ownerName
-                             + '</td><td>' + a.appointmentDate + '</td><td>' + a.timeSlot
-                             + '</td><td>' + statusText(a.status) + '</td><td>' + op + '</td></tr>';
-                    });
-                    tbl.innerHTML = html;
-                })
-                .catch(function(e){
-                    document.getElementById('tip').className = 'tip err';
-                    document.getElementById('tip').innerText = '请求异常：' + e;
-                });
-        }
+function tip(text, ok) {
+  const m = document.getElementById('msg');
+  m.textContent = text;
+  m.className = ok ? 'msg-ok' : 'msg-err';
+  m.style.display = 'block';
+  setTimeout(() => { m.style.display = 'none'; }, 4000);
+}
 
-        function markVisited(id) {
-            if (!confirm('确认把这条预约标记为「已就诊」吗？')) return;
-            fetch('/api/appointment/complete/' + id)
-                .then(function(r){ return r.json(); })
-                .then(function(d){
-                    alert(d.msg);
-                    load();
-                })
-                .catch(function(e){ alert('请求异常：' + e); });
-        }
+async function load() {
+  const res = await fetch('/api/appointment/doctor/list');
+  const data = await res.json();
+  if (data.code !== 200) {
+    document.getElementById('tbody').innerHTML =
+      '<tr><td colspan="7" style="color:#e53e3e">' + (data.msg || '加载失败') + '（请先用医生账号登录）</td></tr>';
+    document.getElementById('badges').innerHTML = '';
+    return;
+  }
+  const list = data.data || [];
+  const cnt = { all: list.length, 0: 0, 1: 0, 2: 0, 3: 0 };
+  list.forEach(a => { cnt[a.status] = (cnt[a.status] || 0) + 1; });
+  document.getElementById('badges').innerHTML =
+    box('全部', cnt.all, '#3182ce') + box('待就诊', cnt[0], '#dd6b20') +
+    box('已就诊', cnt[1], '#38a169') + box('已取消', cnt[2], '#718096') + box('已过期', cnt[3], '#e53e3e');
 
-        load();
-    </script>
+  if (list.length === 0) {
+    document.getElementById('tbody').innerHTML = '<tr><td colspan="7">暂无预约记录</td></tr>';
+    return;
+  }
+  let html = '';
+  for (const a of list) {
+    const st = S[a.status] || ['未知', 'b2'];
+    const ops = a.status === 0
+      ? '<button class="btn-green" onclick="complete(' + a.id + ')">标记已就诊</button>'
+      : '<span style="color:#a0aec0;font-size:12px">无</span>';
+    html += '<tr><td>' + a.id + '</td><td>' + a.petName + '</td><td>' + a.ownerName + '</td>'
+      + '<td>' + a.appointmentDate + '</td><td>' + a.timeSlot + '</td>'
+      + '<td><span class="badge ' + st[1] + '">' + st[0] + '</span></td><td>' + ops + '</td></tr>';
+  }
+  document.getElementById('tbody').innerHTML = html;
+}
+
+function box(lab, num, color) {
+  return '<div class="badge-box"><div class="num" style="color:' + color + '">' + num + '</div><div class="lab">' + lab + '</div></div>';
+}
+
+async function complete(id) {
+  if (!confirm('确定把预约 ' + id + ' 标记为已就诊吗？（之后可由病历模块填写病历）')) return;
+  const res = await fetch('/api/appointment/complete/' + id);
+  const data = await res.json();
+  tip(data.msg, data.code === 200);
+  if (data.code === 200) load();
+}
+
+load();
+</script>
 </body>
 </html>
