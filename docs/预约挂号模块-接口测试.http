@@ -1,0 +1,195 @@
+### ============================================
+### 预约挂号模块 接口测试脚本（成员B / 冯）
+### 配套文档：《预约挂号模块-测试用例与报告.md》
+### 使用：VSCode 安装 REST Client 插件，点每个请求上方的 "Send Request"
+### 注意：所有请求基于同一浏览器/客户端 Session（登录一次即可）；
+###       跨角色用例请先调用对应登录接口。
+### ============================================
+
+### ---------- 0. 登录（三种角色） ----------
+
+### 0.1 医生登录 doc1
+POST http://localhost:8081/api/login
+Content-Type: application/json
+
+{"username": "doc1", "password": "123"}
+
+### 0.2 宠物主人登录 owner1
+POST http://localhost:8081/api/login
+Content-Type: application/json
+
+{"username": "owner1", "password": "123"}
+
+### 0.3 管理员登录 admin1
+POST http://localhost:8081/api/login
+Content-Type: application/json
+
+{"username": "admin1", "password": "123456"}
+
+### ---------- 1. 登录与权限拦截（TC-A） ----------
+
+### TC-A-01 未登录调用预约接口（预期 401）
+GET http://localhost:8081/api/appointment/my
+
+### TC-A-02 未登录访问排班页面（预期 401/302）
+GET http://localhost:8081/api/doctor/schedule/page
+
+### TC-A-03 主人越权调医生排班接口（用 owner1 登录后调用，预期 302/401）
+GET http://localhost:8081/api/doctor/schedule/mine
+
+### TC-A-04 主人越权调医生预约列表（预期被拦截）
+GET http://localhost:8081/api/appointment/doctor/list
+
+### TC-A-05 主人越权新增排班（预期被拦截）
+POST http://localhost:8081/api/doctor/schedule/add
+Content-Type: application/json
+
+{"scheduleDate": "2026-12-01", "timeSlot": "09:00-10:00", "totalNum": 3}
+
+### ---------- 2. 医生排班管理（TC-S，用 doc1 登录） ----------
+
+### TC-S-01 查看我的排班（只返回自己的）
+GET http://localhost:8081/api/doctor/schedule/mine
+
+### TC-S-02 正常新增排班
+POST http://localhost:8081/api/doctor/schedule/add
+Content-Type: application/json
+
+{"scheduleDate": "2026-11-15", "timeSlot": "09:00-10:00", "totalNum": 2}
+
+### TC-S-03 同日同时段重复排班（预期报"已有排班"）
+POST http://localhost:8081/api/doctor/schedule/add
+Content-Type: application/json
+
+{"scheduleDate": "2026-11-15", "timeSlot": "09:00-10:00", "totalNum": 2}
+
+### TC-S-04 停诊（把 {id} 换成实际排班 id）
+POST http://localhost:8081/api/doctor/schedule/status/10?status=0
+
+### TC-S-05 停诊后主人可约列表不应包含该排班
+GET http://localhost:8081/api/appointment/available
+
+### TC-S-06 复诊
+POST http://localhost:8081/api/doctor/schedule/status/10?status=1
+
+### TC-S-07 修改号源（合法值）
+POST http://localhost:8081/api/doctor/schedule/total/10?totalNum=3
+
+### TC-S-08 修改号源（非法值 0，预期报错）
+POST http://localhost:8081/api/doctor/schedule/total/10?totalNum=0
+
+### TC-S-09 删除无预约的排班（先建一条没人约的）
+POST http://localhost:8081/api/doctor/schedule/delete/10
+
+### TC-S-10 删除有预约的排班（预期被拒绝，提示用停诊）
+POST http://localhost:8081/api/doctor/schedule/delete/10
+
+### TC-S-11 主人查可约排班（只含今天及以后+未停诊+有号）
+GET http://localhost:8081/api/appointment/available
+
+### TC-S-12 对已过时段的排班提交预约（预期"时段已过"）
+POST http://localhost:8081/api/appointment/add
+Content-Type: application/json
+
+{"petId": 1, "scheduleId": 1}
+
+### ---------- 3. 预约提交与号源扣减（TC-P，用 owner1 登录） ----------
+
+### TC-P-01 正常提交预约
+POST http://localhost:8081/api/appointment/add
+Content-Type: application/json
+
+{"petId": 1, "scheduleId": 10}
+
+### TC-P-03 同宠物同时段重复预约（预期"已预约过"）
+POST http://localhost:8081/api/appointment/add
+Content-Type: application/json
+
+{"petId": 1, "scheduleId": 10}
+
+### TC-P-04 前端伪造字段被忽略（F1：doctorId/日期/时段由排班反查，伪造值应被覆盖）
+POST http://localhost:8081/api/appointment/add
+Content-Type: application/json
+
+{"petId": 1, "scheduleId": 11, "doctorId": 999, "appointmentDate": "1999-01-01", "timeSlot": "瞎写的"}
+
+### TC-P-05 未登录提交预约（预期"未登录或无权限"）
+POST http://localhost:8081/api/appointment/add
+Content-Type: application/json
+
+{"petId": 1, "scheduleId": 10}
+
+### TC-P-06 号源已满（对 booked>=total 的排班提交，预期"号源已满"）
+POST http://localhost:8081/api/appointment/add
+Content-Type: application/json
+
+{"petId": 1, "scheduleId": 10}
+
+### TC-P-07 不存在的排班（预期"排班不存在或已停诊"）
+POST http://localhost:8081/api/appointment/add
+Content-Type: application/json
+
+{"petId": 1, "scheduleId": 999}
+
+### ---------- 4. 取消、改约与号源回滚（TC-C/TC-R） ----------
+
+### TC-C-01 主人取消自己的预约（{id} 换成实际预约 id）
+GET http://localhost:8081/api/appointment/cancel/7
+
+### TC-C-02 取消后核对号源回滚（看对应排班 booked_num 是否 -1）
+GET http://localhost:8081/api/doctor/schedule/mine
+
+### TC-C-03 医生不能取消预约（用 doc1 登录后调用）
+GET http://localhost:8081/api/appointment/cancel/7
+
+### TC-C-04 管理员可取消任意预约（用 admin1 登录后调用）
+GET http://localhost:8081/api/appointment/cancel/7
+
+### TC-C-05 已就诊的预约不能取消（预期"只能取消待就诊的预约"）
+GET http://localhost:8081/api/appointment/cancel/3
+
+### TC-C-06 已取消的预约不能再次取消
+GET http://localhost:8081/api/appointment/cancel/1
+
+### TC-R-01 主人改约（{id}=预约id，scheduleId=新排班id）
+GET http://localhost:8081/api/appointment/reschedule/8?scheduleId=11
+
+### TC-R-02 改约后核对两个排班的 booked_num（原 -1，新 +1）
+GET http://localhost:8081/api/doctor/schedule/mine
+
+### TC-R-04 改约到相同排班（预期"无需改约"）
+GET http://localhost:8081/api/appointment/reschedule/8?scheduleId=11
+
+### TC-R-05 已就诊的预约不能改约
+GET http://localhost:8081/api/appointment/reschedule/3?scheduleId=11
+
+### TC-R-06 改约到满号排班（预期"新排班号源已满"且原预约不变）
+GET http://localhost:8081/api/appointment/reschedule/8?scheduleId=10
+
+### TC-R-07 改约的宠物时段冲突（该宠物在新时段已有预约）
+GET http://localhost:8081/api/appointment/reschedule/8?scheduleId=10
+
+### ---------- 5. 标记已就诊与过期（TC-V/TC-E） ----------
+
+### TC-V-01 医生标记自己的预约已就诊（{id} 换成实际值）
+GET http://localhost:8081/api/appointment/complete/8
+
+### TC-V-02 标记后核对号源（已就诊不回滚，booked 保持）
+GET http://localhost:8081/api/doctor/schedule/mine
+
+### TC-E-01 过期批量处理（查任意列表触发 markExpired，历史记录 status 0→3）
+GET http://localhost:8081/api/appointment/my
+
+### TC-E-02 已过期不能取消（预期"只能取消待就诊的预约"）
+GET http://localhost:8081/api/appointment/cancel/10
+
+### TC-E-03 查看过期记录展示（status=3 出现在列表中）
+GET http://localhost:8081/api/appointment/all
+
+### ---------- 6. 医生端列表与管理员筛选（TC-D/TC-F） ----------
+
+### TC-D-01 医生端只看自己的预约（用 doc1 登录）
+GET http://localhost:8081/api/appointment/doctor/list
+
+### TC-F-01 管理员查全部预约（用 admin1 登录）
+GET http://localhost:8081/api/appointment/a
