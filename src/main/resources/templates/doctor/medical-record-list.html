@@ -35,17 +35,22 @@
         border-radius: 4px;
         color: white;
         font-size: 14px;
+        display: inline-block;
+        margin: 2px;
       }
       .btn-add {
         background: #409eff;
         padding: 8px 15px;
+      }
+      /* 新增的编辑按钮样式 */
+      .btn-edit {
+        background: #409eff;
       }
       .btn-archive {
         background: #e6a23c;
       }
       .btn-delete {
         background: #f56c6c;
-        margin-left: 5px;
       }
       .btn-disabled {
         background: #c0c4cc;
@@ -112,6 +117,14 @@
             >
           </td>
           <td>
+            <!-- R1: 新增的编辑按钮（仅未归档可操作） -->
+            <a
+              th:if="${record.archiveStatus == 0}"
+              th:href="@{'/doctor/medicalRecord/edit/' + ${record.id}}"
+              class="btn btn-edit"
+              >编辑</a
+            >
+
             <!-- L5: 归档和软删除（仅未归档可操作） -->
             <a
               th:if="${record.archiveStatus == 0}"

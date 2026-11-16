@@ -15,7 +15,7 @@ import org.springframework.web.bind.annotation.*;
 import java.time.LocalDateTime;
 import java.util.List;
 
-@Controller 
+@Controller
 public class MedicalRecordController {
 
     @Autowired
@@ -32,6 +32,10 @@ public class MedicalRecordController {
     public String adminList(@RequestParam(required = false) String keyword,
                             @RequestParam(required = false) Integer archiveStatus,
                             Model model, HttpSession session) {
+        String role = (String) session.getAttribute("role");
+        if (!"ADMIN".equals(role)) {
+            return "redirect:/login";
+        }
         List<MedicalRecordVO> list = medicalRecordMapper.selectRecordList(null, null, keyword, archiveStatus);
         model.addAttribute("recordList", list);
         model.addAttribute("keyword", keyword);
@@ -45,6 +49,10 @@ public class MedicalRecordController {
                              @RequestParam(required = false) Integer archiveStatus,
                              Model model, HttpSession session) {
         Long userId = (Long) session.getAttribute("userId");
+        String role = (String) session.getAttribute("role");
+        if (userId == null || !"DOCTOR".equals(role)) {
+            return "redirect:/login";
+        }
         List<MedicalRecordVO> list = medicalRecordMapper.selectRecordList(userId, null, keyword, archiveStatus);
         model.addAttribute("recordList", list);
         model.addAttribute("keyword", keyword);
@@ -52,13 +60,16 @@ public class MedicalRecordController {
         return "doctor/medical-record-list"; 
     }
 
-    // L1: 医生录入页（带下拉框）
+    // L1: 医生录入页（带下拉框）【修复R4：去掉假身份兜底】
     @GetMapping("/doctor/medicalRecord/add")
     public String addPage(Model model, HttpSession session) {
         Long userId = (Long) session.getAttribute("userId");
-        if (userId == null) userId = 2L;
+        String role = (String) session.getAttribute("role");
         
-        // 查下拉列表
+        if (userId == null || !"DOCTOR".equals(role)) {
+            return "redirect:/login";
+        }
+        
         List<MedicalRecordVO> apptList = medicalRecordMapper.selectAvailableAppointments(userId);
         model.addAttribute("apptList", apptList);
         return "doctor/medical-record-add"; 
@@ -68,14 +79,39 @@ public class MedicalRecordController {
     @GetMapping("/owner/medicalRecord/list")
     public String ownerList(Model model, HttpSession session) {
         Long userId = (Long) session.getAttribute("userId");
+        String role = (String) session.getAttribute("role");
+        if (userId == null || !"OWNER".equals(role)) {
+            return "redirect:/login";
+        }
         List<MedicalRecordVO> list = medicalRecordMapper.selectRecordList(null, userId, null, null);
         model.addAttribute("recordList", list);
         return "owner/medical-record-list"; 
     }
 
+    // 【修复R1：新增编辑页面跳转】
+    @GetMapping("/doctor/medicalRecord/edit/{id}")
+    public String editPage(@PathVariable Long id, Model model, HttpSession session) {
+        Long userId = (Long) session.getAttribute("userId");
+        String role = (String) session.getAttribute("role");
+        if (userId == null) return "redirect:/login";
+
+        MedicalRecord record = medicalRecordService.getById(id);
+        if (record == null) {
+            return "redirect:/doctor/medicalRecord/list";
+        }
+        
+        // 校验：只能改自己的，且未归档
+        if (record.getArchiveStatus() == 0 && record.getDoctorId().equals(userId)) {
+            model.addAttribute("record", record);
+            return "doctor/medical-record-edit"; 
+        } else {
+            return "redirect:/doctor/medicalRecord/list";
+        }
+    }
+
     // ================== 2. API 接口 ==================
 
-    // L1 & L2 & L3: 录入病历（防篡改校验）
+    // L1 & L2 & L3 & R4 & R5: 录入病历
     @PostMapping("/api/medicalRecord/add")
     public String addApi(@RequestParam Long appointmentId,
                          @RequestParam String symptoms,
@@ -84,15 +120,22 @@ public class MedicalRecordController {
                          @RequestParam(required = false) String remark,
                          HttpSession session, Model model) {
         Long userId = (Long) session.getAttribute("userId");
-        if (userId == null) userId = 2L;
+        String role = (String) session.getAttribute("role");
+        if (userId == null || !"DOCTOR".equals(role)) return "redirect:/login"; // R4
 
         try {
-            // 去数据库反查预约
+            // 【修复R5：后端校验防止重复提交】
+            Long existCount = medicalRecordService.count(
+                new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<MedicalRecord>()
+                    .eq(MedicalRecord::getAppointmentId, appointmentId)
+                    .eq(MedicalRecord::getDeleted, 0)
+            );
+            if (existCount > 0) throw new RuntimeException("该预约已录入病历，请勿重复提交！");
+
             Appointment appt = appointmentMapper.selectById(appointmentId);
             if (appt == null || appt.getStatus() != 1) throw new RuntimeException("预约不存在或未就诊！");
             if (!appt.getDoctorId().equals(userId)) throw new RuntimeException("越权：这不是你的接诊记录！");
 
-            // 组装，忽略前端传的 petId/ownerId，全部用数据库的
             MedicalRecord record = new MedicalRecord();
             record.setAppointmentId(appt.getId());
             record.setPetId(appt.getPetId());
@@ -110,18 +153,48 @@ public class MedicalRecordController {
             medicalRecordService.save(record); 
         } catch (Exception e) {
             model.addAttribute("errorMsg", e.getMessage());
-            return "forward:/doctor/medicalRecord/add"; // 失败就带错误信息回录入页
+            return "forward:/doctor/medicalRecord/add"; 
         }
         return "redirect:/doctor/medicalRecord/list"; 
     }
 
-    // L4: 软删除（只能删未归档的）
+    // 【修复R1：新增提交更新接口】
+    @PostMapping("/api/medicalRecord/update")
+    public String updateApi(MedicalRecord record, HttpSession session) {
+        Long userId = (Long) session.getAttribute("userId");
+        String role = (String) session.getAttribute("role");
+        if (userId == null || !"DOCTOR".equals(role)) return "redirect:/login";
+
+        MedicalRecord dbRecord = medicalRecordService.getById(record.getId());
+        if (dbRecord != null && dbRecord.getArchiveStatus() == 0 && dbRecord.getDoctorId().equals(userId)) {
+            // 只允许修改这几个字段
+            dbRecord.setSymptoms(record.getSymptoms());
+            dbRecord.setDiagnosis(record.getDiagnosis());
+            dbRecord.setTreatment(record.getTreatment());
+            dbRecord.setRemark(record.getRemark());
+            medicalRecordService.updateById(dbRecord);
+        }
+        return "redirect:/doctor/medicalRecord/list"; 
+    }
+
+    // 【修复R3：越权删除漏洞】
     @GetMapping("/api/medicalRecord/delete/{id}")
-    public String deleteApi(@PathVariable Long id) {
+    public String deleteApi(@PathVariable Long id, HttpSession session) {
+        Long userId = (Long) session.getAttribute("userId");
+        String role = (String) session.getAttribute("role");
+        if (userId == null) return "redirect:/login";
+
         MedicalRecord record = medicalRecordService.getById(id);
+        
+        // 校验：已归档不可删 + 越权拦截
         if (record != null && record.getArchiveStatus() == 0) {
-            record.setDeleted(1); 
-            medicalRecordService.updateById(record);
+            if ("ADMIN".equals(role) || ("DOCTOR".equals(role) && record.getDoctorId().equals(userId))) {
+                record.setDeleted(1); 
+                medicalRecordService.updateById(record);
+            } else {
+                // 主人越权试图删除，直接踢回主人首页
+                return "redirect:/owner/home";
+            }
         }
         return "redirect:/doctor/medicalRecord/list"; 
     }
@@ -131,6 +204,8 @@ public class MedicalRecordController {
     public String archiveApi(@PathVariable Long id, HttpSession session) {
         Long userId = (Long) session.getAttribute("userId");
         String role = (String) session.getAttribute("role");
+        if (userId == null) return "redirect:/login";
+        
         medicalRecordService.archiveRecord(id, userId, role);
         if ("ADMIN".equals(role)) return "redirect:/admin/medicalRecord/list";
         return "redirect:/doctor/medicalRecord/list";
@@ -149,6 +224,6 @@ public class MedicalRecordController {
             }
             return "redirect:/admin/medicalRecord/list";
         }
-        return "redirect:/error"; 
+        return "redirect:/login"; 
     }
 }
