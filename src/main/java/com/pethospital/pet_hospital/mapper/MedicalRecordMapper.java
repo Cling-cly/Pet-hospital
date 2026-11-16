@@ -1,9 +1,42 @@
 package com.pethospital.pet_hospital.mapper;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
+import com.pethospital.pet_hospital.entity.Appointment;
 import com.pethospital.pet_hospital.entity.MedicalRecord;
+import com.pethospital.pet_hospital.entity.MedicalRecordVO;
 import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Param;
+import org.apache.ibatis.annotations.Select;
+import java.util.List;
 
 @Mapper
 public interface MedicalRecordMapper extends BaseMapper<MedicalRecord> {
+
+    // L1: 查询下拉框（当前医生、已就诊、且没写过病历的预约，带出宠物名和主人名）
+    @Select("SELECT a.id AS id, p.name AS petName, u.real_name AS ownerName, a.pet_id AS petId, a.owner_id AS ownerId " +
+            "FROM appointment a " +
+            "LEFT JOIN pet p ON a.pet_id = p.id " +
+            "LEFT JOIN [user] u ON a.owner_id = u.id " +
+            "WHERE a.doctor_id = #{doctorId} AND a.status = 1 " +
+            "AND a.id NOT IN (SELECT appointment_id FROM medical_record WHERE deleted = 0)")
+    List<MedicalRecordVO> selectAvailableAppointments(@Param("doctorId") Long doctorId);
+
+    // L6: 列表查询（带宠物名、主人名，支持关键字和归档状态过滤）
+    @Select("<script>" +
+            "SELECT m.id, m.appointment_id, m.pet_id, p.name AS petName, m.doctor_id, m.owner_id, u.real_name AS ownerName, " +
+            "m.symptoms, m.diagnosis, m.treatment, m.prescription, m.remark, m.visit_time, m.archive_status, m.archive_time " +
+            "FROM medical_record m " +
+            "LEFT JOIN pet p ON m.pet_id = p.id " +
+            "LEFT JOIN [user] u ON m.owner_id = u.id " +
+            "WHERE m.deleted = 0 " +
+            "<if test='doctorId != null'> AND m.doctor_id = #{doctorId} </if>" +
+            "<if test='ownerId != null'> AND m.owner_id = #{ownerId} </if>" +
+            "<if test='keyword != null and keyword != \"\"'> AND (m.diagnosis LIKE '%' + #{keyword} + '%' OR p.name LIKE '%' + #{keyword} + '%') </if>" +
+            "<if test='archiveStatus != null'> AND m.archive_status = #{archiveStatus} </if>" +
+            "ORDER BY m.visit_time DESC" +
+            "</script>")
+    List<MedicalRecordVO> selectRecordList(@Param("doctorId") Long doctorId, 
+                                           @Param("ownerId") Long ownerId, 
+                                           @Param("keyword") String keyword, 
+                                           @Param("archiveStatus") Integer archiveStatus);
 }

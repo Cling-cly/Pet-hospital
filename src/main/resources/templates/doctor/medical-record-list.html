@@ -4,58 +4,94 @@
     <meta charset="UTF-8" />
     <title>医生-我的接诊记录</title>
     <style>
+      body {
+        font-family: sans-serif;
+        background: #f5f7fa;
+        padding: 20px;
+      }
+      .header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 20px;
+      }
       table {
-        width: 90%;
-        margin: 20px auto;
+        width: 100%;
         border-collapse: collapse;
+        background: #fff;
       }
       th,
       td {
         border: 1px solid #ddd;
-        padding: 10px;
+        padding: 12px;
         text-align: center;
       }
       th {
-        background-color: #f5f7fa;
+        background-color: #f8f8f9;
       }
       .btn {
         padding: 5px 10px;
-        background: #e6a23c;
-        color: white;
         text-decoration: none;
         border-radius: 4px;
+        color: white;
+        font-size: 14px;
+      }
+      .btn-add {
+        background: #409eff;
+        padding: 8px 15px;
+      }
+      .btn-archive {
+        background: #e6a23c;
+      }
+      .btn-delete {
+        background: #f56c6c;
+        margin-left: 5px;
       }
       .btn-disabled {
         background: #c0c4cc;
         pointer-events: none;
       }
+      .search-form {
+        margin-bottom: 20px;
+        padding: 15px;
+        background: #fff;
+        border-radius: 4px;
+      }
     </style>
   </head>
   <body>
-    <h2 style="text-align: center">我的接诊记录 (医生端)</h2>
-
-    <div style="text-align: center; margin-bottom: 20px">
-      <a
-        href="/doctor/medicalRecord/add"
-        style="
-          padding: 10px 20px;
-          background: #409eff;
-          color: white;
-          text-decoration: none;
-          border-radius: 4px;
-        "
+    <div class="header">
+      <h2>我的接诊记录 (医生端)</h2>
+      <a th:href="@{/doctor/medicalRecord/add}" class="btn btn-add"
         >+ 录入新病历</a
       >
     </div>
+
+    <!-- L6: 搜索栏 -->
+    <form action="/doctor/medicalRecord/list" method="get" class="search-form">
+      <input
+        type="text"
+        name="keyword"
+        placeholder="搜索诊断或宠物名"
+        th:value="${keyword}"
+        style="padding: 6px"
+      />
+      <select name="archiveStatus" style="padding: 6px">
+        <option value="">全部状态</option>
+        <option value="0" th:selected="${archiveStatus == 0}">未归档</option>
+        <option value="1" th:selected="${archiveStatus == 1}">已归档</option>
+      </select>
+      <button type="submit" class="btn btn-add">搜索</button>
+    </form>
 
     <table>
       <thead>
         <tr>
           <th>病历ID</th>
+          <th>宠物名</th>
+          <th>主人名</th>
           <th>诊断</th>
-          <th>症状</th>
           <th>治疗方案</th>
-          <th>就诊时间</th>
           <th>状态</th>
           <th>操作</th>
         </tr>
@@ -63,30 +99,35 @@
       <tbody>
         <tr th:each="record : ${recordList}">
           <td th:text="${record.id}"></td>
+          <td th:text="${record.petName}"></td>
+          <td th:text="${record.ownerName}"></td>
           <td th:text="${record.diagnosis}"></td>
-          <td th:text="${record.symptoms}"></td>
           <td th:text="${record.treatment}"></td>
-          <!-- 使用 temporals 格式化时间，避免报错 -->
-          <td
-            th:text="${record.visitTime != null ? #temporals.format(record.visitTime, 'yyyy-MM-dd HH:mm:ss') : ''}"
-          ></td>
           <td>
             <span th:if="${record.archiveStatus == 1}" style="color: green"
               >已归档</span
             >
-            <span th:if="${record.archiveStatus != 1}" style="color: gray"
+            <span th:if="${record.archiveStatus == 0}" style="color: gray"
               >未归档</span
             >
           </td>
           <td>
+            <!-- L5: 归档和软删除（仅未归档可操作） -->
             <a
-              th:if="${record.archiveStatus != 1}"
+              th:if="${record.archiveStatus == 0}"
               th:href="@{'/api/medicalRecord/archive/' + ${record.id}}"
-              class="btn"
+              class="btn btn-archive"
               >归档</a
             >
+            <a
+              th:if="${record.archiveStatus == 0}"
+              th:href="@{'/api/medicalRecord/delete/' + ${record.id}}"
+              class="btn btn-delete"
+              onclick="return confirm('确定要删除吗？');"
+              >删除</a
+            >
             <span th:if="${record.archiveStatus == 1}" class="btn btn-disabled"
-              >已归档</span
+              >已锁定</span
             >
           </td>
         </tr>
