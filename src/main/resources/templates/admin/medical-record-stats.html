@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+  <head>
+    <meta charset="UTF-8" />
+    <title>病历统计 - 管理员</title>
+    <style>
+      body {
+        font-family: "Microsoft YaHei", Arial, sans-serif;
+        background: #f5f7fa;
+        margin: 0;
+        padding: 24px;
+        color: #2c3e50;
+      }
+      .topbar a {
+        color: #409eff;
+        text-decoration: none;
+        margin-right: 16px;
+      }
+      h2 {
+        margin: 18px 0;
+      }
+      /* 概览卡片 */
+      .cards {
+        display: flex;
+        gap: 16px;
+        flex-wrap: wrap;
+        margin-bottom: 28px;
+      }
+      .card {
+        flex: 1 1 160px;
+        background: #fff;
+        border-radius: 8px;
+        padding: 20px;
+        box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+        border-top: 4px solid #409eff;
+      }
+      .card .label {
+        font-size: 14px;
+        color: #888;
+      }
+      .card .num {
+        font-size: 30px;
+        font-weight: bold;
+        margin-top: 8px;
+        color: #2c3e50;
+      }
+      .card.green { border-top-color: #67c23a; }
+      .card.orange { border-top-color: #e6a23c; }
+      .card.purple { border-top-color: #8e44ad; }
+      /* 分组表格 */
+      .panels {
+        display: flex;
+        gap: 20px;
+        flex-wrap: wrap;
+      }
+      .panel {
+        flex: 1 1 320px;
+        background: #fff;
+        border-radius: 8px;
+        padding: 18px;
+        box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+      }
+      .panel h3 {
+        margin-top: 0;
+        font-size: 16px;
+        color: #409eff;
+        border-bottom: 1px solid #eee;
+        padding-bottom: 10px;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 8px;
+      }
+      th,
+      td {
+        border-bottom: 1px solid #eee;
+        padding: 9px 6px;
+        text-align: left;
+        font-size: 14px;
+      }
+      th {
+        color: #888;
+        font-weight: normal;
+      }
+      td:last-child,
+      th:last-child {
+        text-align: right;
+      }
+      .empty {
+        color: #aaa;
+        font-size: 14px;
+        padding: 12px 0;
+      }
+      .bar {
+        height: 8px;
+        background: #67c23a;
+        border-radius: 4px;
+        display: inline-block;
+        vertical-align: middle;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="topbar">
+      <a href="/admin/home">← 返回工作台</a>
+      <a href="/admin/medicalRecord/list">病历管理</a>
+    </div>
+
+    <h2>📊 病历数据统计</h2>
+
+    <!-- 概览数字 -->
+    <div class="cards">
+      <div class="card">
+        <div class="label">病历总数</div>
+        <div class="num" th:text="${stats.totalCount}">0</div>
+      </div>
+      <div class="card green">
+        <div class="label">今日病历数</div>
+        <div class="num" th:text="${stats.todayCount}">0</div>
+      </div>
+      <div class="card orange">
+        <div class="label">本月病历数</div>
+        <div class="num" th:text="${stats.monthCount}">0</div>
+      </div>
+      <div class="card purple">
+        <div class="label">已归档 / 未归档</div>
+        <div class="num">
+          <span th:text="${stats.archivedCount}">0</span>
+          <span style="font-size: 18px; color: #aaa">/</span>
+          <span th:text="${stats.unarchivedCount}">0</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 分组统计 -->
+    <div class="panels">
+      <div class="panel">
+        <h3>常见诊断 TOP10</h3>
+        <table th:if="${!#lists.isEmpty(stats.diagnosisStats)}">
+          <thead>
+            <tr><th>诊断</th><th>数量</th></tr>
+          </thead>
+          <tbody>
+            <tr th:each="item : ${stats.diagnosisStats}">
+              <td th:text="${item.name}"></td>
+              <td th:text="${item.count}"></td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="empty" th:if="${#lists.isEmpty(stats.diagnosisStats)}">暂无诊断数据</div>
+      </div>
+
+      <div class="panel">
+        <h3>各医生病历数</h3>
+        <table th:if="${!#lists.isEmpty(stats.doctorStats)}">
+          <thead>
+            <tr><th>医生</th><th>数量</th></tr>
+          </thead>
+          <tbody>
+            <tr th:each="item : ${stats.doctorStats}">
+              <td th:text="${item.name}"></td>
+              <td th:text="${item.count}"></td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="empty" th:if="${#lists.isEmpty(stats.doctorStats)}">暂无医生病历数据</div>
+      </div>
+
+      <div class="panel">
+        <h3>各宠物病历数</h3>
+        <table th:if="${!#lists.isEmpty(stats.petStats)}">
+          <thead>
+            <tr><th>宠物</th><th>数量</th></tr>
+          </thead>
+          <tbody>
+            <tr th:each="item : ${stats.petStats}">
+              <td th:text="${item.name}"></td>
+              <td th:text="${item.count}"></td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="empty" th:if="${#lists.isEmpty(stats.petStats)}">暂无宠物病历数据</div>
+      </div>
+    </div>
+  </body>
+</html>

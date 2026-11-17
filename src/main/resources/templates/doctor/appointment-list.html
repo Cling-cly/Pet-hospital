@@ -23,6 +23,7 @@
   .b2 { background: #e2e8f0; color: #4a5568; }
   .b3 { background: #fed7d7; color: #742a2a; }
   .btn-green { background: #38a169; padding: 5px 10px; font-size: 12px; border: none; border-radius: 6px; cursor: pointer; color: #fff; }
+  .btn-write { background: #3182ce; padding: 5px 10px; font-size: 12px; border-radius: 6px; cursor: pointer; color: #fff; text-decoration: none; display: inline-block; }
   .nav { margin-bottom: 16px; font-size: 13px; }
   .nav a { color: #3182ce; text-decoration: none; margin-right: 14px; }
   #msg { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); padding: 12px 22px; border-radius: 8px; display: none; font-size: 14px; z-index: 99; box-shadow: 0 4px 12px rgba(0,0,0,.15); }
@@ -84,9 +85,13 @@ async function load() {
   let html = '';
   for (const a of list) {
     const st = S[a.status] || ['未知', 'b2'];
-    const ops = a.status === 0
-      ? '<button class="btn-green" onclick="complete(' + a.id + ')">标记已就诊</button>'
-      : '<span style="color:#a0aec0;font-size:12px">无</span>';
+    let ops = '<span style="color:#a0aec0;font-size:12px">无</span>';
+    if (a.status === 0) {
+      ops = '<button class="btn-green" onclick="complete(' + a.id + ')">标记已就诊</button>';
+    } else if (a.status === 1) {
+      // P0-2 一键进病历：已就诊的预约直接带 appointmentId 跳到录入页
+      ops = '<a class="btn-write" href="/doctor/medicalRecord/add?appointmentId=' + a.id + '">写病历</a>';
+    }
     html += '<tr><td>' + a.id + '</td><td>' + a.petName + '</td><td>' + a.ownerName + '</td>'
       + '<td>' + a.appointmentDate + '</td><td>' + a.timeSlot + '</td>'
       + '<td><span class="badge ' + st[1] + '">' + st[0] + '</span></td><td>' + ops + '</td></tr>';

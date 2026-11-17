@@ -40,6 +40,9 @@
       .btn-delete {
         background: #f56c6c;
       }
+      .btn-detail {
+        background: #409eff;
+      }
       .btn-disabled {
         background: #c0c4cc;
         pointer-events: none;
@@ -60,7 +63,19 @@
     </style>
   </head>
   <body>
-    <h2>全局病历管理 (管理员端)</h2>
+    <h2>
+      全局病历管理 (管理员端)
+      <a
+        href="/admin/medicalRecord/stats"
+        style="
+          font-size: 14px;
+          margin-left: 12px;
+          color: #409eff;
+          text-decoration: none;
+        "
+        >📊 查看统计</a
+      >
+    </h2>
 
     <!-- L6: 搜索栏 -->
     <form action="/admin/medicalRecord/list" method="get" class="search-form">
@@ -107,6 +122,11 @@
             >
           </td>
           <td>
+            <a
+              th:href="@{'/admin/medicalRecord/detail/' + ${record.id}}"
+              class="btn btn-detail"
+              >详情</a
+            >
             <!-- 管理员独有的撤销归档权限 -->
             <a
               th:if="${record.archiveStatus == 1}"

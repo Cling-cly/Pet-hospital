@@ -1,0 +1,84 @@
+### 病历模块 接口测试脚本（配合《病历模块-测试用例与报告.md》）
+### 应用地址：http://localhost:9999
+### 使用前先以对应角色登录取得 Session（浏览器手工登录即可，本脚本用于接口级复测）
+
+@baseUrl = http://localhost:9999
+
+### ---------------------------------------------------------
+### 一、录入与一键进病历
+### ---------------------------------------------------------
+
+### 正常录入（需先登录 doc1，appointmentId 换成已就诊且未写病历的预约）
+POST {{baseUrl}}/api/medicalRecord/add
+Content-Type: application/x-www-form-urlencoded
+
+appointmentId=1&petId=1&ownerId=2&symptoms=咳嗽发热&diagnosis=感冒&treatment=输液观察&prescription=阿莫西林&remark=注意保暖
+
+### 诊断为空被拒（后端应回显"诊断不能为空"）
+POST {{baseUrl}}/api/medicalRecord/add
+Content-Type: application/x-www-form-urlencoded
+
+appointmentId=2&petId=1&ownerId=2&symptoms=精神差&diagnosis=&remark=
+
+### 一键进病历页面（后端按 ID 预填 petId/ownerId，隐藏 ID 输入框）
+GET {{baseUrl}}/doctor/medicalRecord/add?appointmentId=1
+
+### ---------------------------------------------------------
+### 二、修改（P0-1）
+### ---------------------------------------------------------
+
+### 正常修改未归档病历（id 换成自己的未归档病历）
+POST {{baseUrl}}/api/medicalRecord/update
+Content-Type: application/x-www-form-urlencoded
+
+id=1&symptoms=咳嗽好转&diagnosis=支气管炎&treatment=继续输液&prescription=头孢&remark=复诊
+
+### 修改已归档病历（应被拒，字段不变）
+POST {{baseUrl}}/api/medicalRecord/update
+Content-Type: application/x-www-form-urlencoded
+
+id=2&symptoms=篡改&diagnosis=篡改&remark=篡改
+
+### 编辑页（复用录入页布局）
+GET {{baseUrl}}/doctor/medicalRecord/edit/1
+
+### ---------------------------------------------------------
+### 三、查询 / 详情（三角色数据隔离）
+### ---------------------------------------------------------
+
+### 医生只看自己的
+GET {{baseUrl}}/doctor/medicalRecord/list
+
+### 主人只看自己的
+GET {{baseUrl}}/owner/medicalRecord/list
+
+### 管理员看全部（可带 keyword / archiveStatus 筛选）
+GET {{baseUrl}}/admin/medicalRecord/list?keyword=感冒&archiveStatus=0
+
+### 详情（按角色鉴权，路径前缀区分）
+GET {{baseUrl}}/doctor/medicalRecord/detail/1
+GET {{baseUrl}}/owner/medicalRecord/detail/1
+GET {{baseUrl}}/admin/medicalRecord/detail/1
+
+### ---------------------------------------------------------
+### 四、归档 / 撤销归档
+### ---------------------------------------------------------
+
+### 归档
+GET {{baseUrl}}/api/medicalRecord/archive/1
+
+### 撤销归档（仅管理员）
+GET {{baseUrl}}/api/medicalRecord/unarchive/1
+
+### 软删除
+GET {{baseUrl}}/api/medicalRecord/delete/1
+
+### ---------------------------------------------------------
+### 五、管理员统计（P1-3）
+### ---------------------------------------------------------
+
+### 统计页面
+GET {{baseUrl}}/admin/medicalRecord/stats
+
+### 统计 JSON 接口（Result<T>）
+GET {{baseUrl}}/api/medicalRecord/stats

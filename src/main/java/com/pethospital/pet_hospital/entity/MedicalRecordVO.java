@@ -10,6 +10,7 @@ public class MedicalRecordVO {
     private Long petId;
     private String petName;
     private Long doctorId;
+    private String doctorName;
     private Long ownerId;
     private String ownerName;
     private String symptoms;
@@ -20,4 +21,5 @@ public class MedicalRecordVO {
     private LocalDateTime visitTime;
     private Integer archiveStatus;
     private LocalDateTime archiveTime;
+    private LocalDateTime createTime;
 }

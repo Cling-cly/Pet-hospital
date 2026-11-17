@@ -46,6 +46,9 @@
       .btn-edit {
         background: #409eff;
       }
+      .btn-detail {
+        background: #67c23a;
+      }
       .btn-archive {
         background: #e6a23c;
       }
@@ -117,6 +120,11 @@
             >
           </td>
           <td>
+            <a
+              th:href="@{'/doctor/medicalRecord/detail/' + ${record.id}}"
+              class="btn btn-detail"
+              >详情</a
+            >
             <!-- R1: 新增的编辑按钮（仅未归档可操作） -->
             <a
               th:if="${record.archiveStatus == 0}"

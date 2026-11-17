@@ -18,6 +18,15 @@
       th {
         background-color: #f5f7fa;
       }
+      .btn-detail {
+        display: inline-block;
+        padding: 5px 12px;
+        background: #409eff;
+        color: #fff;
+        text-decoration: none;
+        border-radius: 4px;
+        font-size: 13px;
+      }
     </style>
   </head>
   <body>
@@ -31,6 +40,7 @@
           <th>治疗方案</th>
           <th>就诊时间</th>
           <th>状态</th>
+          <th>操作</th>
         </tr>
       </thead>
       <tbody>
@@ -50,9 +60,16 @@
               >未归档</span
             >
           </td>
+          <td>
+            <a
+              th:href="@{'/owner/medicalRecord/detail/' + ${record.id}}"
+              class="btn-detail"
+              >详情</a
+            >
+          </td>
         </tr>
         <tr th:if="${#lists.isEmpty(recordList)}">
-          <td colspan="6" style="text-align: center">暂无病历数据</td>
+          <td colspan="7" style="text-align: center">暂无病历数据</td>
         </tr>
       </tbody>
     </table>

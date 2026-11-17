@@ -35,8 +35,32 @@ public interface MedicalRecordMapper extends BaseMapper<MedicalRecord> {
             "<if test='archiveStatus != null'> AND m.archive_status = #{archiveStatus} </if>" +
             "ORDER BY m.visit_time DESC" +
             "</script>")
-    List<MedicalRecordVO> selectRecordList(@Param("doctorId") Long doctorId, 
-                                           @Param("ownerId") Long ownerId, 
-                                           @Param("keyword") String keyword, 
+    List<MedicalRecordVO> selectRecordList(@Param("doctorId") Long doctorId,
+                                           @Param("ownerId") Long ownerId,
+                                           @Param("keyword") String keyword,
                                            @Param("archiveStatus") Integer archiveStatus);
+
+    // ============ 管理员统计说明 ============
+    // 统计功能已按要求改用 MyBatis-Plus 的 QueryWrapper + selectCount 实现，
+    // 见 MedicalRecordServiceImpl#getStatistics()，此处不写复杂 SQL。
+
+    // ============ 病历详情（按角色鉴权） ============
+
+    // 详情查询：doctorId / ownerId 为空则不限制；有值则强制过滤，防止越权查看
+    @Select("<script>" +
+            "SELECT m.id, m.appointment_id, m.pet_id, p.name AS petName, m.doctor_id, " +
+            "u.real_name AS doctorName, m.owner_id, ou.real_name AS ownerName, " +
+            "m.symptoms, m.diagnosis, m.treatment, m.prescription, m.remark, " +
+            "m.visit_time, m.archive_status, m.archive_time, m.create_time " +
+            "FROM medical_record m " +
+            "LEFT JOIN pet p ON m.pet_id = p.id " +
+            "LEFT JOIN [user] u ON m.doctor_id = u.id " +
+            "LEFT JOIN [user] ou ON m.owner_id = ou.id " +
+            "WHERE m.id = #{id} AND m.deleted = 0 " +
+            "<if test='doctorId != null'> AND m.doctor_id = #{doctorId} </if>" +
+            "<if test='ownerId != null'> AND m.owner_id = #{ownerId} </if>" +
+            "</script>")
+    MedicalRecordVO selectRecordDetail(@Param("id") Long id,
+                                       @Param("doctorId") Long doctorId,
+                                       @Param("ownerId") Long ownerId);
 }
