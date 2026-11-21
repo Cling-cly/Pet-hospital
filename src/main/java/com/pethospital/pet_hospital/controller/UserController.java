@@ -27,6 +27,17 @@ public class UserController {
         return Result.error(msg);
     }
 
+    // 找回密码：三要素核验后重置
+    @PostMapping("/forgot-password")
+    public Result<String> forgotPassword(@RequestBody Map<String, String> body) {
+        String msg = userService.forgotPassword(
+                body.get("username"), body.get("phone"), body.get("realName"), body.get("newPassword"));
+        if ("success".equals(msg)) {
+            return Result.success("密码重置成功");
+        }
+        return Result.error(msg);
+    }
+
     // 登录接口
     @PostMapping("/login")
     public Result<User> login(@RequestBody User user, HttpSession session) {
@@ -89,11 +100,12 @@ public class UserController {
         Long userId = (Long) session.getAttribute("userId");
         if (userId == null) return Result.error("请先登录");
 
-        String msg = userService.updateProfile(userId, body.get("realName"), body.get("phone"));
+        String msg = userService.updateProfile(userId, body.get("username"), body.get("realName"), body.get("phone"));
         if ("success".equals(msg)) {
-            // 同步更新 Session 里的姓名，导航栏显示才不会过期
+            // 同步 Session，避免页面显示过期
             User user = userService.getById(userId);
             session.setAttribute("realName", user.getRealName());
+            session.setAttribute("username", user.getUsername());
             return Result.success("资料修改成功");
         }
         return Result.error(msg);

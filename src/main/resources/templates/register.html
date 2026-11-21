@@ -53,6 +53,14 @@
                 tip.textContent = '用户名、密码、真实姓名不能为空';
                 return;
             }
+            if (password.length < 6) {
+                tip.textContent = '密码至少6位';
+                return;
+            }
+            if (phone && !/^\d{11}$/.test(phone)) {
+                tip.textContent = '手机号必须是11位数字';
+                return;
+            }
 
             fetch('/api/register', {
                 method: 'POST',

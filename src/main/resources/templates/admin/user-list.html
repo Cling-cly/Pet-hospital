@@ -116,6 +116,14 @@
                 alert('用户名、密码、真实姓名不能为空');
                 return;
             }
+            if (user.password.length < 6) {
+                alert('密码至少6位');
+                return;
+            }
+            if (user.phone && !/^\d{11}$/.test(user.phone)) {
+                alert('手机号必须是11位数字');
+                return;
+            }
             fetch('/api/admin/user/add', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },

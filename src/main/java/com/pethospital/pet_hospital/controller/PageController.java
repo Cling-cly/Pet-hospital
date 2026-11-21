@@ -30,6 +30,11 @@ public class PageController {
         return "register";
     }
 
+    @GetMapping("/forgot-password")
+    public String forgotPasswordPage() {
+        return "forgot-password";
+    }
+
     // ================== 宠物主人页面 ==================
 
     @GetMapping("/owner/home")

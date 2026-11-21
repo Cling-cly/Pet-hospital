@@ -7,6 +7,7 @@ import jakarta.servlet.http.HttpSession;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 @RestController
@@ -32,6 +33,9 @@ public class PetController {
         Long ownerId = (Long) session.getAttribute("userId");
         if (ownerId == null) return Result.error("请先登录");
 
+        String rangeMsg = checkRange(pet);
+        if (rangeMsg != null) return Result.error(rangeMsg);
+
         pet.setOwnerId(ownerId);
         boolean success = petService.addPet(pet);
         return success ? Result.success("添加成功") : Result.error("添加失败");
@@ -56,7 +60,20 @@ public class PetController {
         if (pet.getId() == null) return Result.error("缺少宠物ID");
         if (pet.getName() == null || pet.getName().trim().isEmpty()) return Result.error("宠物名字不能为空");
 
+        String rangeMsg = checkRange(pet);
+        if (rangeMsg != null) return Result.error(rangeMsg);
+
         boolean success = petService.updatePet(pet, ownerId);
         return success ? Result.success("修改成功") : Result.error("修改失败：宠物不存在或不是你的宠物");
+    }
+
+    private String checkRange(Pet pet) {
+        if (pet.getAge() != null && pet.getAge() < 0) {
+            return "年龄不能为负数";
+        }
+        if (pet.getWeight() != null && pet.getWeight().compareTo(BigDecimal.ZERO) < 0) {
+            return "体重不能为负数";
+        }
+        return null;
     }
 }

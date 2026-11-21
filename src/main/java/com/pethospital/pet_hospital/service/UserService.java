@@ -18,6 +18,13 @@ public class UserService {
 
     // 注册
     public String register(User user) {
+        if (user.getPassword() == null || user.getPassword().trim().length() < 6) {
+            return "密码至少6位";
+        }
+        if (user.getPhone() != null && !user.getPhone().trim().isEmpty()
+                && !user.getPhone().trim().matches("\\d{11}")) {
+            return "手机号必须是11位数字";
+        }
         QueryWrapper<User> query = new QueryWrapper<>();
         query.eq("username", user.getUsername());
         if (userMapper.selectOne(query) != null) {
@@ -37,6 +44,27 @@ public class UserService {
         return userMapper.selectOne(query);
     }
 
+    // 找回密码：用户名+手机号+真实姓名三要素核验
+    public String forgotPassword(String username, String phone, String realName, String newPassword) {
+        if (newPassword == null || newPassword.trim().length() < 6) {
+            return "新密码至少6位";
+        }
+        QueryWrapper<User> query = new QueryWrapper<>();
+        query.eq("username", username);
+        User user = userMapper.selectOne(query);
+        if (user == null) return "用户不存在";
+        if (user.getPhone() == null || user.getPhone().trim().isEmpty()) {
+            return "该账号未绑定手机号，请联系管理员重置";
+        }
+        if (!user.getPhone().trim().equals(phone == null ? "" : phone.trim())
+                || !java.util.Objects.equals(user.getRealName(), realName)) {
+            return "信息不匹配，请核对后重试";
+        }
+        user.setPassword(newPassword.trim());
+        userMapper.updateById(user);
+        return "success";
+    }
+
     // 按 ID 查用户
     public User getById(Long id) {
         return userMapper.selectById(id);
@@ -52,10 +80,17 @@ public class UserService {
         return "success";
     }
 
-    // 修改个人资料（真实姓名、手机号）
-    public String updateProfile(Long userId, String realName, String phone) {
+    // 修改个人资料（用户名、真实姓名、手机号）
+    public String updateProfile(Long userId, String username, String realName, String phone) {
         User user = userMapper.selectById(userId);
         if (user == null) return "用户不存在";
+        if (username != null && !username.trim().isEmpty() && !username.trim().equals(user.getUsername())) {
+            QueryWrapper<User> query = new QueryWrapper<>();
+            query.eq("username", username.trim());
+            User exist = userMapper.selectOne(query);
+            if (exist != null) return "用户名已存在";
+            user.setUsername(username.trim());
+        }
         if (realName != null && !realName.trim().isEmpty()) {
             user.setRealName(realName.trim());
         }
@@ -98,6 +133,13 @@ public class UserService {
         }
         if (!Arrays.asList("ADMIN", "DOCTOR", "OWNER").contains(user.getRole())) {
             return "角色必须是 ADMIN、DOCTOR、OWNER 之一";
+        }
+        if (user.getPassword().trim().length() < 6) {
+            return "密码至少6位";
+        }
+        if (user.getPhone() != null && !user.getPhone().trim().isEmpty()
+                && !user.getPhone().trim().matches("\\d{11}")) {
+            return "手机号必须是11位数字";
         }
         QueryWrapper<User> query = new QueryWrapper<>();
         query.eq("username", user.getUsername());

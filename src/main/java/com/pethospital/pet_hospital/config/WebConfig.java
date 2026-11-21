@@ -19,8 +19,10 @@ public class WebConfig implements WebMvcConfigurer {
                 .excludePathPatterns(
                         "/login",        // 登录页
                         "/register",     // 注册页
+                        "/forgot-password",       // 找回密码页
                         "/api/login",    // 登录接口
                         "/api/register", // 注册接口
+                        "/api/forgot-password",   // 找回密码接口
                         "/error",        // Spring 默认错误页
                         "/favicon.ico"
                 );
