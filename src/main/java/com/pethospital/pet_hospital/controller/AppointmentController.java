@@ -29,7 +29,7 @@ public class AppointmentController {
     @Autowired
     private UserMapper userMapper;
 
-    // ==================== 登录身份获取（F2：不再造假身份兜底） ====================
+    // ==================== 登录身份获取 当前登录用户的 id 和角色 ====================
     // 未登录或角色不符时返回 null，由各接口自己返回 Result.error("未登录或无权限")
     private Long currentUserId(HttpSession session) {
         return (Long) session.getAttribute("userId");
@@ -80,7 +80,7 @@ public class AppointmentController {
     }
 
     // ==================== 取消预约 ====================
-    // F3：主人只能取消自己名下的；管理员可取消全部；医生不允许取消
+    //宠物主人只能取消自己名下的；管理员可取消全部；医生不允许取消
     @GetMapping("/cancel/{id}")
     public Result<?> cancel(@PathVariable Long id, HttpSession session) {
         try {

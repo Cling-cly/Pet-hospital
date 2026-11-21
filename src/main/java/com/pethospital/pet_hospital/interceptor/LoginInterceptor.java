@@ -9,19 +9,18 @@ import org.springframework.web.servlet.HandlerInterceptor;
 
 /**
  * 登录 + 角色权限拦截器
- * 规则：
- * 1. 没登录（Session 里没有 userId）→ API 返回 401 JSON，页面重定向到 /login
- * 2. 已登录但角色不符 → 重定向到自己角色的首页
+ * 1.没登录（Session 里没有 userId）→ API 返回 401 JSON，页面重定向到 /login
+ * 2.已登录但角色不符 → 重定向到自己角色的首页
  */
 @Component
 public class LoginInterceptor implements HandlerInterceptor {
 
-    // 角色访问规则：{路径前缀, 需要的角色}，按前缀匹配，从上到下第一个命中的生效
+    // 角色访问规则：{路径前, 需要的角色}，按前缀匹配，从上到下第一个命中的生效
     private static final String[][] ROLE_RULES = {
             {"/api/admin", "ADMIN"},
             {"/api/doctor", "DOCTOR"},
-            {"/api/appointment/all", "ADMIN"},      // 管理员预约管理接口
-            // 医生端预约列表接口（注意：必须写全 /doctor/list，
+            {"/api/appointment/all", "ADMIN"}, // 管理员预约管理接口
+            // 医生端预约列表接口（须写全 /doctor/list，
             // 否则前缀 /api/appointment/doctor 会误伤主人预约页要用的 /doctors 医生下拉接口）
             {"/api/appointment/doctor/list", "DOCTOR"},
             {"/admin", "ADMIN"},
@@ -29,9 +28,9 @@ public class LoginInterceptor implements HandlerInterceptor {
             {"/owner", "OWNER"},
     };
 
-    // 只要求登录、任何角色都可访问的接口（放在角色规则之前判断）
-    // 注意：/api/doctor/schedule/list 是公开的排班查询接口，
-    // 预约挂号页（宠物主人用）要靠它加载医生的排班，所以不能限定 DOCTOR 角色
+    // 只要求登录、任何角色都可访问的接口
+    ///api/doctor/schedule/list 是公开的排班查询接口，
+    // 预约挂号页（宠物主人用）需加载医生的排班，不限定 DOCTOR 角色
     private static final String[] LOGIN_ONLY_PATHS = {
             "/api/doctor/schedule/list",
     };

@@ -11,10 +11,10 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 /**
- * 医生排班管理（成员B）
- * 注意：/api/doctor/** 已被拦截器限定为 DOCTOR 角色；
- * 但 /api/doctor/schedule/list 在拦截器里是「只要求登录」的例外路径（主人预约页要用），
- * 所以医生端自己的列表用 /mine，主人可约排班用 /api/appointment/available。
+ * 医生排班管理
+ * /api/doctor/** 已被拦截器限定为 DOCTOR 角色；
+ * 但 /api/doctor/schedule/list 在拦截器里是「公开查询」的，主人预约页也用它做兼容保留。
+ * 其他接口都只允许医生自己操作自己的排班。
  */
 @RestController
 @RequestMapping("/api/doctor/schedule")
@@ -23,7 +23,7 @@ public class DoctorScheduleController {
     @Autowired
     private DoctorScheduleMapper scheduleMapper;
 
-    // 当前登录医生 id（拦截器已保证是 DOCTOR，这里再兜底判断一次）
+    // 当前登录医生id（未登录或非医生返回 null，由各接口自己返回 Result.error("未登录或无权限")）
     private Long currentDoctorId(HttpSession session) {
         Long uid = (Long) session.getAttribute("userId");
         if (uid == null || !"DOCTOR".equals(session.getAttribute("role"))) {
@@ -32,7 +32,7 @@ public class DoctorScheduleController {
         return uid;
     }
 
-    // ==================== 新增排班 ====================
+    //新增排班
     @PostMapping("/add")
     public Result<?> add(@RequestBody DoctorSchedule schedule, HttpSession session) {
         try {
@@ -72,7 +72,7 @@ public class DoctorScheduleController {
         }
     }
 
-    // ==================== 医生端：只看自己的排班（F5①） ====================
+    //医生端：只看自己的排班
     @GetMapping("/mine")
     public Result<?> mine(HttpSession session) {
         try {
@@ -91,7 +91,7 @@ public class DoctorScheduleController {
         }
     }
 
-    // ==================== 排班列表（公开查询，主人预约页也用它做兼容保留） ====================
+    //排班列表（公开查询，主人预约页也用它做兼容保留）
     @GetMapping("/list")
     public Result<?> list() {
         try {
@@ -102,7 +102,7 @@ public class DoctorScheduleController {
         }
     }
 
-    // ==================== 停诊 / 复诊（F5②，改 status 字段，不删数据） ====================
+    //停诊/复诊
     // status=0 停诊；status=1 复诊。只能操作自己的排班
     @PostMapping("/status/{id}")
     public Result<?> changeStatus(@PathVariable Long id,
@@ -132,7 +132,7 @@ public class DoctorScheduleController {
         }
     }
 
-    // ==================== 修改总号源（F5③，不能小于已预约数） ====================
+    //修改总号源（不能小于已预约数，只能操作自己的排班）
     @PostMapping("/total/{id}")
     public Result<?> changeTotal(@PathVariable Long id,
                                  @RequestParam Integer totalNum,
@@ -164,7 +164,7 @@ public class DoctorScheduleController {
         }
     }
 
-    // ==================== 删除排班（F5④，已有预约的不允许删） ====================
+    //删除排班（已有预约的不允许删)
     // 已有人预约 → 拒绝删除，提示用「停诊」；没人才允许真删
     @PostMapping("/delete/{id}")
     public Result<?> delete(@PathVariable Long id, HttpSession session) {

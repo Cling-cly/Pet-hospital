@@ -126,7 +126,7 @@ public class MedicalRecordController {
 
     /**
      * 病历录入页。两种进入方式：
-     * 1) 普通进入：无 appointmentId，展示可写病历的预约下拉框；
+     * 1) 普通进入：无appointmentId，展示可写病历的预约下拉框；
      * 2) P0-2 一键进病历：带 appointmentId，后端按预约ID查出 petId/ownerId/appointmentId
      *    自动填进表单（隐藏 ID 输入框），无需医生再手选。
      */

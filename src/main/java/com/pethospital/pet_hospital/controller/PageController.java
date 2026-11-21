@@ -8,7 +8,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 @Controller // 页面跳转用 @Controller，返回模板名
 public class PageController {
 
-    // 根路径：按角色跳转到对应首页，没登录去登录页
+    //根路径：按角色跳转到对应首页，没登录去登录页
     @GetMapping("/")
     public String index(HttpServletRequest request) {
         Object role = request.getSession().getAttribute("role");
@@ -42,7 +42,7 @@ public class PageController {
         return "owner/pet-list";
     }
 
-    // 个人中心（三个角色通用）
+    // 个人中心（通用页面）
     @GetMapping("/owner/profile")
     public String ownerProfile() {
         return "owner/profile";
@@ -66,8 +66,6 @@ public class PageController {
     public String adminUserList() {
         return "admin/user-list";
     }
-
-    // ================== 旧页面路由（保留兼容，第8周统一清理成新路径） ==================
 
     // 访问排班页面（医生）
     @GetMapping("/api/doctor/schedule/page")

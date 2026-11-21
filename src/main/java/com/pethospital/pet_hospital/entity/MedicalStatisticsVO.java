@@ -7,7 +7,7 @@ import java.util.List;
 
 /**
  * 管理员端病历统计视图对象
- * 对应技术规范 10.(4) 管理员统计的 7 个统计项
+ * 管理员统计的 7 个统计项
  */
 @Data
 public class MedicalStatisticsVO {
