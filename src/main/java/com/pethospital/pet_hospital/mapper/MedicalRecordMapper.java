@@ -25,11 +25,14 @@ public interface MedicalRecordMapper extends BaseMapper<MedicalRecord> {
 
     // L6: 列表查询（带宠物名、主人名，支持关键字和归档状态过滤）
     @Select("<script>" +
-            "SELECT m.id, m.appointment_id, m.pet_id, p.name AS petName, m.doctor_id, m.owner_id, u.real_name AS ownerName, " +
-            "m.symptoms, m.diagnosis, m.treatment, m.prescription, m.remark, m.visit_time, m.archive_status, m.archive_time " +
+            "SELECT m.id, m.record_no, m.appointment_id, m.pet_id, p.name AS petName, m.doctor_id, " +
+            "m.owner_id, u.real_name AS ownerName, u.username AS ownerUsername, " +
+            "m.consult_type, m.symptoms, m.diagnosis, m.treatment, m.prescription, m.remark, " +
+            "m.visit_time, a.appointment_date AS appointmentDate, m.archive_status, m.archive_time " +
             "FROM medical_record m " +
             "LEFT JOIN pet p ON m.pet_id = p.id " +
             "LEFT JOIN [user] u ON m.owner_id = u.id " +
+            "LEFT JOIN appointment a ON m.appointment_id = a.id " +
             "WHERE m.deleted = 0 " +
             "<if test='doctorId != null'> AND m.doctor_id = #{doctorId} </if>" +
             "<if test='ownerId != null'> AND m.owner_id = #{ownerId} </if>" +
@@ -50,14 +53,15 @@ public interface MedicalRecordMapper extends BaseMapper<MedicalRecord> {
 
     // 详情查询：doctorId / ownerId 为空则不限制；有值则强制过滤，防止越权查看
     @Select("<script>" +
-            "SELECT m.id, m.appointment_id, m.pet_id, p.name AS petName, m.doctor_id, " +
-            "u.real_name AS doctorName, m.owner_id, ou.real_name AS ownerName, " +
-            "m.symptoms, m.diagnosis, m.treatment, m.prescription, m.remark, " +
-            "m.visit_time, m.archive_status, m.archive_time, m.create_time " +
+            "SELECT m.id, m.record_no, m.appointment_id, m.pet_id, p.name AS petName, m.doctor_id, " +
+            "u.real_name AS doctorName, m.owner_id, ou.real_name AS ownerName, ou.username AS ownerUsername, " +
+            "m.consult_type, m.symptoms, m.diagnosis, m.treatment, m.prescription, m.remark, " +
+            "m.visit_time, a.appointment_date AS appointmentDate, m.archive_status, m.archive_time, m.create_time " +
             "FROM medical_record m " +
             "LEFT JOIN pet p ON m.pet_id = p.id " +
             "LEFT JOIN [user] u ON m.doctor_id = u.id " +
             "LEFT JOIN [user] ou ON m.owner_id = ou.id " +
+            "LEFT JOIN appointment a ON m.appointment_id = a.id " +
             "WHERE m.id = #{id} AND m.deleted = 0 " +
             "<if test='doctorId != null'> AND m.doctor_id = #{doctorId} </if>" +
             "<if test='ownerId != null'> AND m.owner_id = #{ownerId} </if>" +

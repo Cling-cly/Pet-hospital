@@ -53,6 +53,7 @@
       }
       .badge.archived { background: #67c23a; }
       .badge.active { background: #909399; }
+      .tag-muted { color: #909399; font-size: 13px; }
       .actions {
         margin-top: 24px;
         text-align: center;
@@ -84,7 +85,7 @@
     </div>
 
     <div class="detail">
-      <h2>病历详情 <span style="font-size: 14px; color: #aaa">（ID: <span th:text="${record.id}"></span>）</span></h2>
+      <h2>病历详情 <span style="font-size: 14px; color: #aaa">（病历号: <span th:text="${record.recordNo != null and record.recordNo != '' ? record.recordNo : '#' + record.id}"></span>）</span></h2>
 
       <div class="row"><div class="k">宠物名</div><div class="v" th:text="${record.petName}"></div></div>
       <div class="row"><div class="k">宠物主人</div><div class="v" th:text="${record.ownerName}"></div></div>
@@ -92,12 +93,22 @@
       <div class="row"><div class="k">关联预约ID</div><div class="v" th:text="${record.appointmentId}"></div></div>
       <div class="row"><div class="k">症状</div><div class="v" th:text="${record.symptoms}"></div></div>
       <div class="row"><div class="k">诊断</div><div class="v" th:text="${record.diagnosis}"></div></div>
-      <div class="row"><div class="k">治疗方案</div><div class="v" th:text="${record.treatment}"></div></div>
+      <div class="row">
+        <div class="k">接诊结论</div>
+        <div class="v" th:text="${record.consultType == 'CONSULT_ONLY' ? '仅咨询未治疗' : (record.consultType == 'REFERRAL' ? '建议转院' : '已治疗')}"></div>
+      </div>
+      <div class="row">
+        <div class="k">治疗方案</div>
+        <div class="v">
+          <span th:if="${record.treatment != null and record.treatment != ''}" th:text="${record.treatment}"></span>
+          <span th:if="${record.treatment == null or record.treatment == ''}" class="tag-muted" th:text="${record.consultType == 'CONSULT_ONLY' ? '仅咨询' : (record.consultType == 'REFERRAL' ? '建议转院' : '未填写')}"></span>
+        </div>
+      </div>
       <div class="row"><div class="k">处方</div><div class="v" th:text="${record.prescription}"></div></div>
       <div class="row"><div class="k">备注</div><div class="v" th:text="${record.remark}"></div></div>
       <div class="row">
-        <div class="k">就诊时间</div>
-        <div class="v" th:text="${record.visitTime != null ? #temporals.format(record.visitTime, 'yyyy-MM-dd HH:mm:ss') : '-'}"></div>
+        <div class="k">就诊日期</div>
+        <div class="v" th:text="${record.visitTime != null ? #temporals.format(record.visitTime, 'yyyy-MM-dd') : (record.appointmentDate != null ? #temporals.format(record.appointmentDate, 'yyyy-MM-dd') : '-')}"></div>
       </div>
       <div class="row">
         <div class="k">创建时间</div>

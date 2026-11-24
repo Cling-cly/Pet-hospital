@@ -60,6 +60,10 @@
         border-radius: 4px;
         cursor: pointer;
       }
+      .tag-muted {
+        color: #909399;
+        font-size: 12px;
+      }
     </style>
   </head>
   <body>
@@ -97,9 +101,11 @@
     <table>
       <thead>
         <tr>
-          <th>病历ID</th>
+          <th>病历号</th>
+          <th>宠物ID</th>
           <th>宠物名</th>
           <th>主人名</th>
+          <th>就诊日期</th>
           <th>诊断</th>
           <th>治疗方案</th>
           <th>状态</th>
@@ -108,11 +114,35 @@
       </thead>
       <tbody>
         <tr th:each="record : ${recordList}">
-          <td th:text="${record.id}"></td>
+          <!-- L9: 显示业务病历号，老数据回退 #id；L10: 悬停显示完整区分信息 -->
+          <td
+            th:text="${record.recordNo != null and record.recordNo != '' ? record.recordNo : '#' + record.id}"
+            th:title="${'宠物ID: ' + record.petId + ' | 宠物: ' + record.petName + ' | 主人: ' + record.ownerName + (record.ownerUsername != null and record.ownerUsername != '' ? ' (' + record.ownerUsername + ')' : '')}"
+          ></td>
+          <td th:text="${'P' + record.petId}"></td>
           <td th:text="${record.petName}"></td>
-          <td th:text="${record.ownerName}"></td>
+          <td>
+            <span th:text="${record.ownerName}"></span>
+            <span
+              th:if="${record.ownerUsername != null and record.ownerUsername != ''}"
+              th:text="${'(' + record.ownerUsername + ')'}"
+              class="tag-muted"
+            ></span>
+          </td>
+          <!-- L8: 就诊日期，优先 visit_time，回退 appointment_date -->
+          <td
+            th:text="${record.visitTime != null ? #temporals.format(record.visitTime, 'yyyy-MM-dd') : (record.appointmentDate != null ? #temporals.format(record.appointmentDate, 'yyyy-MM-dd') : '-')}"
+          ></td>
           <td th:text="${record.diagnosis}"></td>
-          <td th:text="${record.treatment}"></td>
+          <!-- L11: 方案为空时按接诊结论显示灰标签，不留纯空白 -->
+          <td>
+            <span th:if="${record.treatment != null and record.treatment != ''}" th:text="${record.treatment}"></span>
+            <span
+              th:if="${record.treatment == null or record.treatment == ''}"
+              class="tag-muted"
+              th:text="${record.consultType == 'CONSULT_ONLY' ? '仅咨询' : (record.consultType == 'REFERRAL' ? '建议转院' : '未填写')}"
+            ></span>
+          </td>
           <td>
             <span th:if="${record.archiveStatus == 1}" style="color: green"
               >已归档</span

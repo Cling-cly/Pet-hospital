@@ -75,6 +75,10 @@ public class MedicalRecordServiceImpl extends ServiceImpl<MedicalRecordMapper, M
         db.setTreatment(form.getTreatment());
         db.setPrescription(form.getPrescription());
         db.setRemark(form.getRemark());
+        // L11: 接诊结论可编辑；空值保持原值，避免老数据被覆盖成 NULL
+        if (form.getConsultType() != null && !form.getConsultType().trim().isEmpty()) {
+            db.setConsultType(form.getConsultType().trim());
+        }
         db.setUpdateTime(LocalDateTime.now());
         return this.updateById(db);
     }

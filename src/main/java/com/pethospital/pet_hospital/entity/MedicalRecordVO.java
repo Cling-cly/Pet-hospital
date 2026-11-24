@@ -7,6 +7,8 @@ import java.time.LocalDateTime;
 @Data
 public class MedicalRecordVO {
     private Long id;
+    // L9: 业务病历号（列表显示用它，id 仅作内部主键）
+    private String recordNo;
     private Long appointmentId;
     private Long petId;
     private String petName;
@@ -14,14 +16,18 @@ public class MedicalRecordVO {
     private String doctorName;
     private Long ownerId;
     private String ownerName;
-    // F8: 预约的就诊日期（yyyy-MM-dd），供病历号 P{petId}-{yyyyMMdd}-{序号} 生成使用
-    private LocalDate appointmentDate;
+    // L10: 主人用户名（唯一标识，用于区分重名主人）
+    private String ownerUsername;
+    // L11: 接诊结论 TREATED / CONSULT_ONLY / REFERRAL
+    private String consultType;
     private String symptoms;
     private String diagnosis;
     private String treatment;
     private String prescription;
     private String remark;
     private LocalDateTime visitTime;
+    // L8: 就诊日期回退来源（visit_time 为空时用预约的 appointment_date）
+    private LocalDate appointmentDate;
     private Integer archiveStatus;
     private LocalDateTime archiveTime;
     private LocalDateTime createTime;

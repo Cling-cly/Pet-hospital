@@ -14,7 +14,9 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 
 @Controller
@@ -203,6 +205,7 @@ public class MedicalRecordController {
                          @RequestParam(required = false) String treatment,
                          @RequestParam(required = false) String prescription,
                          @RequestParam(required = false) String remark,
+                         @RequestParam(required = false, defaultValue = "TREATED") String consultType,
                          HttpSession session, Model model) {
         Long userId = (Long) session.getAttribute("userId");
         String role = (String) session.getAttribute("role");
@@ -234,10 +237,23 @@ public class MedicalRecordController {
             record.setTreatment(treatment);
             record.setPrescription(prescription);
             record.setRemark(remark);
+            record.setConsultType(consultType == null || consultType.trim().isEmpty()
+                    ? "TREATED" : consultType.trim());
             record.setVisitTime(LocalDateTime.now());
             record.setArchiveStatus(0);
             record.setCreateTime(LocalDateTime.now());
             record.setDeleted(0);
+
+            // L9: 病历号 = P{petId}-{yyyyMMdd}-{当日序号}（仅作显示，主键 id 保持自增不变）
+            // 日期优先用就诊预约的 appointmentDate（Appointment 现有字段，不依赖其他人改动），为空取今天
+            LocalDate visitDate = appt.getAppointmentDate() != null ? appt.getAppointmentDate() : LocalDate.now();
+            String dateStr = visitDate.format(DateTimeFormatter.BASIC_ISO_DATE); // 20261121
+            String prefix = "P" + appt.getPetId() + "-" + dateStr + "-";
+            // 当日序号按"宠物 + 日期"计数（统计所有行，含软删病历，避免与唯一索引冲突），不是全局计数
+            Long todayCount = medicalRecordService.count(
+                new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<MedicalRecord>()
+                    .likeRight(MedicalRecord::getRecordNo, prefix));
+            record.setRecordNo(String.format("%s%02d", prefix, todayCount + 1));
 
             medicalRecordService.save(record);
         } catch (Exception e) {
@@ -270,18 +286,25 @@ public class MedicalRecordController {
         String role = (String) session.getAttribute("role");
         if (userId == null) return "redirect:/login";
 
+        // 修复：删除后按角色跳回各自的病历列表，避免管理员被跳到医生列表后遭拦截器踢回首页
+        String backToList = medicalRecordListPath(role);
         MedicalRecord record = medicalRecordService.getById(id);
 
-        // 校验：已归档不可删 + 越权拦截
+        // 校验：已归档不可删 + 越权拦截（不满足条件时静默跳回原列表）
         if (record != null && Integer.valueOf(0).equals(record.getArchiveStatus())) {
             if ("ADMIN".equals(role) || ("DOCTOR".equals(role) && record.getDoctorId().equals(userId))) {
                 record.setDeleted(1);
                 medicalRecordService.updateById(record);
-            } else {
-                return "redirect:/owner/home";
             }
         }
-        return "redirect:/doctor/medicalRecord/list";
+        return "redirect:" + backToList;
+    }
+
+    /** 按角色返回对应的病历列表路径（页面跳转统一入口，避免跨角色跳转被拦截器重定向） */
+    private String medicalRecordListPath(String role) {
+        if ("ADMIN".equals(role)) return "/admin/medicalRecord/list";
+        if ("DOCTOR".equals(role)) return "/doctor/medicalRecord/list";
+        return "/owner/medicalRecord/list";
     }
 
     // L5: 归档

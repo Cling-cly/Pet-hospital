@@ -21,7 +21,13 @@ public class MedicalRecord {
     private String treatment;
     private String prescription;
     private String remark;
-    
+
+    // L9: 业务病历号 P{petId}-{yyyyMMdd}-{当日序号}，与主键 id 并存
+    private String recordNo;
+
+    // L11: 接诊结论 TREATED / CONSULT_ONLY / REFERRAL
+    private String consultType;
+
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss", timezone = "GMT+8") // 新增
     private LocalDateTime visitTime;
     
@@ -116,6 +122,22 @@ public class MedicalRecord {
 
     public void setRemark(String remark) {
         this.remark = remark;
+    }
+
+    public String getRecordNo() {
+        return recordNo;
+    }
+
+    public void setRecordNo(String recordNo) {
+        this.recordNo = recordNo;
+    }
+
+    public String getConsultType() {
+        return consultType;
+    }
+
+    public void setConsultType(String consultType) {
+        this.consultType = consultType;
     }
 
     public LocalDateTime getVisitTime() {

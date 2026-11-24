@@ -96,6 +96,16 @@
           <input type="text" name="diagnosis" required th:value="${record != null} ? ${record.diagnosis} : ''" />
         </div>
 
+        <!-- L11: 接诊结论，默认已治疗；仅咨询/转院场景不要强制填写治疗方案 -->
+        <div class="form-group">
+          <label>接诊结论:</label>
+          <select name="consultType">
+            <option value="TREATED" th:selected="${record == null or record.consultType == null or record.consultType == 'TREATED'}">已治疗</option>
+            <option value="CONSULT_ONLY" th:selected="${record != null and record.consultType == 'CONSULT_ONLY'}">仅咨询未治疗</option>
+            <option value="REFERRAL" th:selected="${record != null and record.consultType == 'REFERRAL'}">建议转院</option>
+          </select>
+        </div>
+
         <div class="form-group">
           <label>治疗方案:</label>
           <textarea name="treatment" rows="2" th:text="${record != null} ? ${record.treatment} : ''"></textarea>
