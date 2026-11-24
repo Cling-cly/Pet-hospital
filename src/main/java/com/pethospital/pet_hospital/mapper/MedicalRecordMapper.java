@@ -13,7 +13,9 @@ import java.util.List;
 public interface MedicalRecordMapper extends BaseMapper<MedicalRecord> {
 
     // L1: 查询下拉框（当前医生、已就诊、且没写过病历的预约，带出宠物名和主人名）
-    @Select("SELECT a.id AS id, p.name AS petName, u.real_name AS ownerName, a.pet_id AS petId, a.owner_id AS ownerId " +
+    // F8: 增加 appointment_date —— 病历号 P{petId}-{yyyyMMdd}-{序号} 需要"当日"日期，源头是预约的就诊日期
+    @Select("SELECT a.id AS id, p.name AS petName, u.real_name AS ownerName, a.pet_id AS petId, a.owner_id AS ownerId, " +
+            "a.appointment_date AS appointmentDate " +
             "FROM appointment a " +
             "LEFT JOIN pet p ON a.pet_id = p.id " +
             "LEFT JOIN [user] u ON a.owner_id = u.id " +
