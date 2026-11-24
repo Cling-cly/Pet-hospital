@@ -73,7 +73,14 @@
   </head>
   <body>
     <div class="header">
-      <h2>我的接诊记录 (医生端)</h2>
+      <h2>
+        我的接诊记录 (医生端)
+        <a
+          th:href="@{/doctor/home}"
+          style="font-size: 14px; margin-left: 12px; color: #409eff"
+          >← 返回工作台</a
+        >
+      </h2>
       <a th:href="@{/doctor/medicalRecord/add}" class="btn btn-add"
         >+ 录入新病历</a
       >
