@@ -257,8 +257,19 @@ public class MedicalRecordController {
 
             medicalRecordService.save(record);
         } catch (Exception e) {
+            // 修复405：不能用 forward 转发到只有 @GetMapping 的录入页（forward 会保留 POST 方法导致 405），
+            // 改为直接渲染模板显示友好提示，并回显已填内容、重建预约下拉框。
             model.addAttribute("errorMsg", e.getMessage());
-            return "forward:/doctor/medicalRecord/add";
+            MedicalRecord form = new MedicalRecord();
+            form.setSymptoms(symptoms);
+            form.setDiagnosis(diagnosis);
+            form.setConsultType(consultType);
+            form.setTreatment(treatment);
+            form.setPrescription(prescription);
+            form.setRemark(remark);
+            model.addAttribute("form", form);
+            model.addAttribute("apptList", medicalRecordMapper.selectAvailableAppointments(userId));
+            return "doctor/medical-record-add";
         }
         return "redirect:/doctor/medicalRecord/list";
     }
